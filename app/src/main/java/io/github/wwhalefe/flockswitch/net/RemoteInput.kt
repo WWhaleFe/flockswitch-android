@@ -100,6 +100,11 @@ class RemoteInput(private val service: AccessibilityService) {
     private var swallowSpace = false
     /** The accessibility input connection the composition belongs to (API 33+; kept as Any so older Androids never load the class). */
     private var connection: Any? = null
+    /** The field the composition belongs to: the current input's EditorInfo, one object per
+     *  field start. getCurrentInputConnection() makes a new connection wrapper on every call, so
+     *  the connection itself cannot tell fields apart (comparing it ended the composition on
+     *  every key: "가" became ㄱ, then ㅏ in its place). */
+    private var field: Any? = null
     private val legacyTarget = LegacyComposingTarget()
     private val modernTarget = ReplacingComposingTarget {
         if (Build.VERSION.SDK_INT < 33) null else (connection as? InputMethod.AccessibilityInputConnection)?.let { c ->
@@ -253,7 +258,7 @@ class RemoteInput(private val service: AccessibilityService) {
         if (down && code == KeyEvent.KEYCODE_CAPS_LOCK) capsLock = !capsLock
         if (Build.VERSION.SDK_INT < 33) { fallback(code, down); return }
         val input = service.inputMethod?.currentInputConnection
-        if (input !== connection) { typer.abandon(); connection = input }
+        follow(input, input?.let { service.inputMethod?.currentInputEditorInfo })
         val connection = input
         if (connection == null) { fallback(code, down); return }
         val state = meta()
@@ -285,10 +290,15 @@ class RemoteInput(private val service: AccessibilityService) {
             connection.sendKeyEvent(event(code, true, state)); sentKeys.add(code)
         }
     }
+    /** Keys now go through [input] into the field [info]: a different field ends the composition. */
+    private fun follow(input: Any?, info: Any?) {
+        if (info !== field) { typer.abandon(); modernTarget.forget(); field = info }
+        connection = input
+    }
     private fun toggleKorean() {
         if (Build.VERSION.SDK_INT >= 33) {
             val input = service.inputMethod?.currentInputConnection
-            if (input !== connection) { typer.abandon(); connection = input }
+            follow(input, input?.let { service.inputMethod?.currentInputEditorInfo })
         }
         val korean = typer.toggle()
         service.shared.setStatus { it.copy(hangul = korean) }
@@ -372,7 +382,8 @@ class RemoteInput(private val service: AccessibilityService) {
         if (Build.VERSION.SDK_INT >= 33) {
             val c = service.inputMethod?.currentInputConnection
             // The syllable being typed stays in the field as final text.
-            if (c === connection) typer.flush() else typer.abandon()
+            if (c != null && service.inputMethod?.currentInputEditorInfo === field) typer.flush() else typer.abandon()
+            field = null
             for (code in sentKeys) c?.sendKeyEvent(event(code, false, 0))
         } else typer.abandon()
         sentKeys.clear(); modifiers.clear(); capsLock = false; swallowSpace = false

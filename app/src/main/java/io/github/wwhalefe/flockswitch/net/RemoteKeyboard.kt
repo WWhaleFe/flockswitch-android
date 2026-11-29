@@ -119,6 +119,8 @@ internal class LegacyComposingTarget : ComposingTarget {
     private var at = 0
     private var open = ""
 
+    override fun forget() { open = "" }
+
     private fun replace(text: String, composing: String): Boolean {
         val e = editor ?: return false
         if (e.password) return false
@@ -188,4 +190,5 @@ internal class ReplacingComposingTarget(private val field: () -> CursorText?) : 
     }
     override fun commit(text: String) = replace(text, "")
     override fun setComposing(text: String) = replace(text, text)
+    override fun forget() { open = "" }
 }
