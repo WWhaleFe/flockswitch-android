@@ -258,6 +258,23 @@ class HangulTest {
         assertEquals("안하", c.text)
     }
 
+    @Test fun anEndedCompositionStaysAsTextInsteadOfBeingOverwritten() {
+        // Before 2.5.1 every key ended the composition (a new connection object per key), and
+        // the next jamo then replaced the last one in place: ㄱ, then ㅏ, never 가.
+        val c = Connection()
+        val t = HangulTyper(ReplacingComposingTarget { c }.let { target -> { target } })
+        t.toggle()
+        type(t, "r")
+        t.abandon()
+        type(t, "k")
+        assertEquals("ㄱㅏ", c.text)
+        // Typed without anything ending it, the jamo make syllables.
+        t.abandon()
+        type(t, "rksk")
+        t.flush()
+        assertEquals("ㄱㅏ가나", c.text)
+    }
+
     @Test fun modernPathLeavesTextAloneWhenTheCursorMovedAway() {
         val c = Connection()
         val t = HangulTyper(ReplacingComposingTarget { c }.let { target -> { target } })

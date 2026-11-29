@@ -158,6 +158,10 @@ interface ComposingTarget {
     /** The composition written last is still where it was (before the cursor). False means the
      *  field changed under it: it is final text now and the next key starts a new one. */
     fun intact(): Boolean = true
+
+    /** The composition stops being open: what it wrote stays as final text and is never
+     *  deleted or replaced by the next key. */
+    fun forget() {}
 }
 
 /** Korean mode: letters are composed, everything else ends the composition. */
@@ -181,7 +185,7 @@ class HangulTyper(private val target: () -> ComposingTarget?) {
     fun letter(letter: Char, shift: Boolean): Boolean {
         if (!korean) return false
         val t = target() ?: return false
-        if (composer.active && !t.intact()) composer.reset()
+        if (composer.active && !t.intact()) { composer.reset(); t.forget() }
         val r = composer.letter(letter, shift) ?: return false
         if (r.commit.isNotEmpty()) t.commit(r.commit)
         t.setComposing(r.composing)
@@ -191,7 +195,7 @@ class HangulTyper(private val target: () -> ComposingTarget?) {
     /** Backspace: true when it edited the composition; false means send a real Backspace. */
     fun backspace(): Boolean {
         val t = target() ?: return false
-        if (composer.active && !t.intact()) composer.reset()
+        if (composer.active && !t.intact()) { composer.reset(); t.forget() }
         val r = composer.backspace() ?: return false
         t.setComposing(r.composing)
         return true
@@ -207,7 +211,10 @@ class HangulTyper(private val target: () -> ComposingTarget?) {
     }
 
     /** The field changed under the composition (another field, a moved cursor): forget it. */
-    fun abandon() = composer.reset()
+    fun abandon() {
+        composer.reset()
+        target()?.forget()
+    }
 
     /** Back to English with nothing composed, for a new run. */
     fun clear() {

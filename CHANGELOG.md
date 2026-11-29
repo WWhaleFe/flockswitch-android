@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.1 - 2026-11-29
+
+- Fix: typing Korean on this device (Android 13+) from another computer's keyboard did not compose. "가" showed ㄱ and then ㅏ in its place, and "가나" only changed one spot through ㄱ ㅏ ㄴ ㅏ. The input connection comes as a new object with every key, which was taken for a move to another field, ending the composition. The composition now ends only when the field itself changes, and the text of an ended composition stays instead of being deleted.
+- Version 2.5.1 (versionCode 21)
+
 ## 2.5.0 - 2026-11-28
 
 - Shared network code brought in line with the desktop 2.5 apps. The key mapping check window (desktop Keyboard page) also shows what this device gets. Nothing changes on this device itself.
