@@ -43,6 +43,31 @@
         </activity>
 
         <activity
+            android:name=".ShareToComputerActivity"
+            android:exported="true"
+            android:label="@string/net_share_to_computer"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ClipboardSendActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:launchMode="singleInstance"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <activity
             android:name=".UsbAttachActivity"
             android:excludeFromRecents="true"
             android:exported="true"
@@ -95,7 +120,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- Only cache/clipboard/: images received from the computer, shared by content:// URI. -->
+        <!-- Received images and legacy downloads shared by content:// URI. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.clipimages"

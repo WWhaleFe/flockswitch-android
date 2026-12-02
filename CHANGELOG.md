@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.6.0 - 2026-12-02
+
+- Clipboard: text, images and files copied or shared on this device go to the computer (the master), which passes them on to the other subs, so they can move from one Android device to another too. Android lets only an app on screen read the clipboard, so there are three ways:
+  - **Send clipboard when the pointer leaves** (on by default): when the pointer goes back to the computer, a see-through screen opens for a moment and sends what was newly copied. An unchanged clipboard is not read.
+  - **Send to computer (flockswitch)** in the share menu sends text, photos and files at once (up to 100 files, 1 GB in all).
+  - The **Send clipboard** button in the notification and on the Network screen.
+- Clipboard: files copied on a computer are received too. They are saved in Download/flockswitch and put on the clipboard to paste. The computer needs the new version (Mac and Windows 2.6.0, Linux 2.7.0) to send files.
+- Mouse as touch: **Pointer speed from computers**, 50% to 300%, set on this device to suit its screen.
+- Version 2.6.0 (versionCode 22)
+
 ## 2.5.1 - 2026-11-29
 
 - Fix: typing Korean on this device (Android 13+) from another computer's keyboard did not compose. "가" showed ㄱ and then ㅏ in its place, and "가나" only changed one spot through ㄱ ㅏ ㄴ ㅏ. The input connection comes as a new object with every key, which was taken for a move to another field, ending the composition. The composition now ends only when the field itself changes, and the text of an ended composition stays instead of being deleted.

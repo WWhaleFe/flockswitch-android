@@ -111,6 +111,7 @@ import io.github.wwhalefe.flockswitch.BUTTONS
 import io.github.wwhalefe.flockswitch.BackupState
 import io.github.wwhalefe.flockswitch.BuildConfig
 import io.github.wwhalefe.flockswitch.COLOR_PRESETS
+import io.github.wwhalefe.flockswitch.ClipboardSendActivity
 import io.github.wwhalefe.flockswitch.Config
 import io.github.wwhalefe.flockswitch.DeviceInfo
 import io.github.wwhalefe.flockswitch.DRAWN_EFFECTS
@@ -1858,6 +1859,11 @@ private fun NetworkTab(cfg: Config, s: Status, update: (Config.() -> Config) -> 
                 n.middle_button,
             ) { v -> update { copy(network = network.copy(middle_button = v)) } }
         }
+        LabeledControl(stringResource(R.string.net_pointer_speed), hint = stringResource(R.string.net_pointer_speed_help)) {
+            ValuePicker(listOf(50, 75, 100, 150, 200, 300).map { it to "$it%" }, n.pointer_speed) { v ->
+                update { copy(network = network.copy(pointer_speed = v)) }
+            }
+        }
         Hint(stringResource(R.string.net_touch_note))
     }
 
@@ -1868,6 +1874,14 @@ private fun NetworkTab(cfg: Config, s: Status, update: (Config.() -> Config) -> 
         SwitchRow(stringResource(R.string.net_clipboard_receive), n.share_clipboard, subtitle = stringResource(R.string.net_clipboard_help)) { on ->
             update { copy(network = network.copy(share_clipboard = on)) }
         }
+        SwitchRow(stringResource(R.string.net_auto_send_clipboard), n.auto_send_clipboard,
+            enabled = n.share_clipboard, subtitle = stringResource(R.string.net_auto_send_clipboard_help)) { on ->
+            update { copy(network = network.copy(auto_send_clipboard = on)) }
+        }
+        AppButton(stringResource(R.string.net_send_clipboard), {
+            context.startActivity(android.content.Intent(context, ClipboardSendActivity::class.java))
+        }, enabled = n.share_clipboard)
+        Hint(stringResource(R.string.net_share_hint))
     }
 
     // The input is reproduced by the accessibility service.

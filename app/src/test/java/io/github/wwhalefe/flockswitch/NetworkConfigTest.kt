@@ -7,6 +7,7 @@ import io.github.wwhalefe.flockswitch.ui.normalizeNetworkAddress
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.int
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.LocalDateTime
@@ -54,6 +55,16 @@ class NetworkConfigTest {
         assertFalse(Config.fromJson(Config(network = n.copy(share_clipboard = false)).toJson()).network.share_clipboard)
         assertTrue(n.copy(port = 0).problems().isNotEmpty())
         assertTrue(n.copy(peers = listOf(NetworkPeer(id = "abc", side = "invalid"))).problems().isNotEmpty())
+    }
+    @Test fun pointerSpeedAndAutoClipboardPersistWithCoreKeys() {
+        val defaults = Config.fromJson("{}").network
+        assertEquals(100, defaults.pointer_speed)
+        assertTrue(defaults.auto_send_clipboard)
+        for (speed in listOf(24, 401, -1)) assertTrue(defaults.copy(pointer_speed = speed).problems().isNotEmpty())
+        for (speed in listOf(25, 50, 100, 300, 400)) assertTrue(defaults.copy(pointer_speed = speed).problems().isEmpty())
+        val config = defaults.copy(pointer_speed = 150, auto_send_clipboard = false)
+        assertEquals(config, Config.fromJson(Config(network = config).toJson()).network)
+        assertEquals(150, Config.json.parseToJsonElement(config.toCoreJson()).jsonObject.getValue("pointer_speed").jsonPrimitive.int)
     }
     @Test fun portRangeMatchesTheCore() {
         for (p in listOf(0, 1, 1023, 5353, 47851, 47852, 65536, -1)) assertFalse("$p", NetworkConfig.validPort(p))

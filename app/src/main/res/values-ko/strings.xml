@@ -347,8 +347,8 @@
     <string name="hangul_lang1">한/영 키</string>
     <string name="hangul_right_alt">오른쪽 Alt</string>
     <string name="net_clipboard">클립보드</string>
-    <string name="net_clipboard_receive">클립보드 받기</string>
-    <string name="net_clipboard_help">컴퓨터에서 복사한 글과 이미지를 이 기기에서 붙여 넣습니다. 파일은 받지 않습니다</string>
+    <string name="net_clipboard_receive">클립보드 주고받기</string>
+    <string name="net_clipboard_help">컴퓨터와 글, 이미지, 파일을 주고받습니다. 받은 파일은 다운로드/flockswitch에 저장됩니다.</string>
     <string name="net_accessibility_need">입력을 재현하려면 접근성 서비스가 필요합니다</string>
     <string name="net_notice_title">내 컴퓨터의 입력 받기</string>
     <string name="net_notice_text">짝 맺은 컴퓨터가 이 기기를 조작하고 클립보드의 글과 이미지를 바꿀 수 있습니다. 신뢰하는 컴퓨터만 연결하고 두 화면의 코드를 확인하세요. Android나 사용하는 앱에 따라 입력이 제한될 수 있습니다. 동의하고 받기를 켤까요?</string>
@@ -373,4 +373,16 @@
     <string name="net_kbd_mods">보조키와 단축키: 위 대응표대로 바뀝니다. Android 13 이상에서 Ctrl+C, V, X, A는 복사, 붙여넣기, 잘라내기, 모두 선택이며, 그 밖의 단축키는 앱에 따라 다릅니다. Mac의 Command+방향키는 Home, End, Ctrl+방향키로 바뀝니다.</string>
     <string name="net_kbd_cannot">Android로 전달되지 않는 것: 한자 키, 미디어·밝기 키. 화면 캡처 단축키는 Print Screen으로 도착하지만 Android는 반응하지 않습니다.</string>
     <string name="notification_mode">%1$s · %2$s</string>
+    <string name="net_pointer_speed">다른 컴퓨터에서 온 마우스 속도</string>
+    <string name="net_pointer_speed_help">컴퓨터의 마우스로 이 기기의 포인터를 움직일 때 빠르기입니다. 화면 크기에 맞게 고르세요.</string>
+    <string name="net_files_received">파일 %1$d개를 다운로드/flockswitch에 받았습니다</string>
+    <string name="net_share_to_computer">컴퓨터로 보내기 (flockswitch)</string>
+    <string name="net_send_clipboard">클립보드 보내기</string>
+    <string name="net_send_done">연결된 컴퓨터로 보냈습니다</string>
+    <string name="net_send_pending">연결된 컴퓨터가 없습니다. 연결되면 보냅니다</string>
+    <string name="net_send_limit">한 번에 파일 100개, 합계 1GB까지 보냅니다. 제한 안의 파일만 복사했습니다.</string>
+    <string name="net_send_failed">보낼 파일을 준비하지 못했습니다</string>
+    <string name="net_auto_send_clipboard">돌아갈 때 클립보드 보내기</string>
+    <string name="net_auto_send_clipboard_help">커서가 컴퓨터로 돌아갈 때 이 기기에서 복사한 내용을 보냅니다. 안드로이드는 앱이 화면에 있어야 클립보드를 읽을 수 있어, 잠깐 투명 화면을 띄웠다 닫습니다.</string>
+    <string name="net_share_hint">앱의 공유 메뉴에서도 글과 파일을 컴퓨터로 보낼 수 있습니다.</string>
 </resources>

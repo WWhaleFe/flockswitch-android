@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the images received from the computer, nothing else in the cache. -->
+<!-- Received clipboard images and the downloads stored on Android 8 and 9. -->
 <paths>
     <cache-path name="clipboard" path="clipboard/" />
+    <external-files-path name="downloads" path="Download/flockswitch/" />
 </paths>

@@ -32,7 +32,7 @@ class NetworkReceiver(private val context: Context, private val shared: Shared) 
     private var multicast: WifiManager.MulticastLock? = null
     private var worker: Thread? = null
     private var active = AtomicBoolean(false)
-    /** Text and images share one worker so clipboard updates keep their arrival order. */
+    /** Text, images and files share one worker so clipboard updates keep their arrival order. */
     private var clips: ExecutorService? = null
     private var clipboard: ClipboardQueue? = null
     @Volatile private var current: NetworkConfig? = null
@@ -95,6 +95,7 @@ class NetworkReceiver(private val context: Context, private val shared: Shared) 
                             val masterOs = current?.peers?.firstOrNull { p -> status.peers.any { it.id == p.id && it.connected } }?.os
                             HangulSettings.toggleKey = status.hangulToggleKey(masterOs)
                             connected = status.running && status.peers.any { p -> p.connected && current?.peers?.any { it.id == p.id } == true }
+                            if (connected && shared.config.value.network.share_clipboard) ClipboardOffer.connected(context)
                             if (connected && status.following != null) {
                                 edits.next()?.let { keys ->
                                     withContext(Dispatchers.IO) { NetBridge.sendKeyRules(KeyRules.toJson(keys)) }
@@ -143,7 +144,9 @@ class NetworkReceiver(private val context: Context, private val shared: Shared) 
             a.has("clipboard") -> {
                 val c = a.getJSONObject("clipboard")
                 val image = c.optString("image")
-                if (image.isNotEmpty()) setClipboardImage(File(image)) else if (shared.config.value.network.share_clipboard) setClipboard(c.optString("text"))
+                val files = c.optJSONArray("files")
+                if (files != null) setClipboardFiles((0 until files.length()).map { File(files.getString(it)) })
+                else if (image.isNotEmpty()) setClipboardImage(File(image)) else if (shared.config.value.network.share_clipboard) setClipboard(c.optString("text"))
             }
             else -> PointerService.instance?.networkAction(a)
         }
@@ -187,6 +190,35 @@ class NetworkReceiver(private val context: Context, private val shared: Shared) 
                 }.onFailure { Log.w("clipboard image: ${it.message}") }.getOrNull()
             }
         } catch (_: java.util.concurrent.RejectedExecutionException) { staged.delete() }
+    }
+    private fun setClipboardFiles(files: List<File>) {
+        val queue = clipboard
+        val flag = active
+        if (!shared.config.value.network.share_clipboard || queue == null || !flag.get()) {
+            files.forEach { it.delete() }; return
+        }
+        try {
+            queue.files {
+                try {
+                    val uris = files.mapNotNull { file ->
+                        if (!flag.get() || !shared.config.value.network.share_clipboard) { file.delete(); null }
+                        else runCatching { ClipboardDownloads.store(context, file) }
+                            .onFailure { Log.w("clipboard file: ${it.message}") }.getOrNull()
+                    }
+                    if (uris.isEmpty()) null else {
+                        val apply: () -> Unit = {
+                            if (flag.get() && shared.config.value.network.share_clipboard) runCatching {
+                                val clip = ClipData.newUri(context.contentResolver, "flockswitch", uris.first())
+                                uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
+                                context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+                                android.widget.Toast.makeText(context, context.getString(R.string.net_files_received, uris.size), android.widget.Toast.LENGTH_SHORT).show()
+                            }.onFailure { Log.w("clipboard files: ${it.message}") }
+                        }
+                        apply
+                    }
+                } finally { files.forEach { it.delete() } }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) { files.forEach { it.delete() } }
     }
     /** Redials the master now: after unlock, screen on and network changes. Not on the main
      *  thread: it takes the native lock. */
@@ -233,8 +265,8 @@ class NetworkReceiver(private val context: Context, private val shared: Shared) 
         networkChanged = null
         connectivity = null
         if (NetBridge.available) NetBridge.stop()
-        // Images not stored yet are gone with the native queue (it removed their files).
-        clips?.shutdownNow()
+        // Drain queued preparations so each can clean up while the inactive flag blocks clipboard writes.
+        clips?.shutdown()
         clips = null
         clipboard = null
         // Finish the old consumer before a new run can read the shared native queue.

@@ -8,6 +8,8 @@ internal class ClipboardQueue(private val worker: Executor, private val main: Ex
 
     fun image(prepare: () -> (() -> Unit)?) = enqueue(prepare)
 
+    fun files(prepare: () -> (() -> Unit)?) = enqueue(prepare)
+
     private fun enqueue(prepare: () -> (() -> Unit)?) {
         worker.execute { prepare()?.let { main.execute(it) } }
     }
