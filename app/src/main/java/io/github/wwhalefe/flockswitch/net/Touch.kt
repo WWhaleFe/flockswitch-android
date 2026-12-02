@@ -13,6 +13,9 @@ import kotlin.math.hypot
 // - A button held for a moment without moving puts the finger down and keeps it there (a
 //   real long press, or the start of a drag); a quick click never does.
 // - A second click within the double-tap time lands on the first one's spot.
+// - A left double click keeps two taps by default; a custom action replaces the second tap.
+// - Left clicks never wait, and a custom double click ends the pair before the next click.
+// - A configured right double click delays the single action and uses the first click's spot.
 
 /** The numbers the planner needs from the system (View configuration), in pixels and ms. */
 data class TouchTuning(
@@ -26,13 +29,29 @@ data class TouchTuning(
     val longPressMs: Long = 700,
 )
 
-/** What the right and the middle button do. */
-data class TouchSettings(val rightLongPress: Boolean = false, val middleHome: Boolean = true) {
+enum class ButtonAction { DoubleTap, Back, Home, LongPress, Recents, None }
+
+/** What the configurable mouse buttons do. */
+data class TouchSettings(
+    val rightAction: ButtonAction = ButtonAction.Back,
+    val leftDoubleAction: ButtonAction = ButtonAction.DoubleTap,
+    val rightDoubleAction: ButtonAction = ButtonAction.None,
+    val middleHome: Boolean = true,
+) {
     companion object {
-        fun of(network: NetworkConfig) = TouchSettings(
-            rightLongPress = network.right_button == NetworkConfig.RIGHT_LONG_PRESS,
-            middleHome = network.middle_button != NetworkConfig.MIDDLE_NONE,
-        )
+        fun of(network: NetworkConfig): TouchSettings {
+            val n = network.buttonActionsDeduped()
+            fun action(value: String) = when (value) {
+                NetworkConfig.RIGHT_BACK -> ButtonAction.Back
+                NetworkConfig.RIGHT_HOME -> ButtonAction.Home
+                NetworkConfig.RIGHT_LONG_PRESS -> ButtonAction.LongPress
+                NetworkConfig.RIGHT_RECENTS -> ButtonAction.Recents
+                NetworkConfig.DOUBLE_TAP -> ButtonAction.DoubleTap
+                else -> ButtonAction.None
+            }
+            return TouchSettings(action(n.right_button), action(n.left_double), action(n.right_double),
+                n.middle_button != NetworkConfig.MIDDLE_NONE)
+        }
     }
 }
 
@@ -75,11 +94,17 @@ class TouchPlanner(private val tuning: TouchTuning = TouchTuning(), private val 
     private var lastTapX = 0f
     private var lastTapY = 0f
 
+    private data class PendingRight(val deadline: Long, val x: Float, val y: Float)
+    private var pendingRight: PendingRight? = null
+
     /** The finger is down (a press or a drag is in progress). */
     val pressed: Boolean get() = state == State.Held || state == State.Drag
 
     /** When [tick] has something to do, or null. */
-    val wakeAt: Long? get() = if (state == State.Down) downAt + tuning.holdMs else null
+    val wakeAt: Long? get() = listOfNotNull(
+        if (state == State.Down) downAt + tuning.holdMs else null,
+        pendingRight?.deadline,
+    ).minOrNull()
 
     /** The pointer is at (x, y) now. */
     fun move(x: Float, y: Float, now: Long): List<TouchCommand> {
@@ -116,23 +141,53 @@ class TouchPlanner(private val tuning: TouchTuning = TouchTuning(), private val 
                     hypot(downX - lastTapX, downY - lastTapY) <= tuning.slopPx * 2
                 // A second click lands where the first did: a double tap needs the same spot.
                 val (tx, ty) = if (follows) lastTapX to lastTapY else downX to downY
-                lastTapAt = now; lastTapX = tx; lastTapY = ty
-                listOf(TouchCommand.Tap(tx, ty, follows))
+                val action = settings().leftDoubleAction
+                if (follows && action != ButtonAction.DoubleTap) {
+                    lastTapAt = Long.MIN_VALUE
+                    perform(action, tx, ty)
+                } else {
+                    lastTapAt = now; lastTapX = tx; lastTapY = ty
+                    listOf(TouchCommand.Tap(tx, ty, follows))
+                }
             }
             State.Held -> listOf(TouchCommand.Release(downX, downY))
             State.Drag -> listOf(TouchCommand.Release(x, y))
         }
     }
 
-    /** Call at [wakeAt]: a button held long enough without moving puts the finger down. */
-    fun tick(now: Long): List<TouchCommand> {
-        if (state != State.Down || now - downAt < tuning.holdMs) return emptyList()
-        state = State.Held
-        return listOf(TouchCommand.Press(downX, downY))
+    /** Call at [wakeAt] to start a hold and deliver an expired right click. */
+    fun tick(now: Long): List<TouchCommand> = buildList {
+        if (state == State.Down && now - downAt >= tuning.holdMs) {
+            state = State.Held
+            add(TouchCommand.Press(downX, downY))
+        }
+        pendingRight?.let {
+            if (now >= it.deadline) {
+                pendingRight = null
+                addAll(perform(settings().rightAction, it.x, it.y))
+            }
+        }
     }
 
-    fun rightDown(): List<TouchCommand> =
-        if (settings().rightLongPress) listOf(TouchCommand.LongPress(x, y)) else listOf(TouchCommand.Global(GlobalKey.Back))
+    fun rightDown(now: Long): List<TouchCommand> {
+        val s = settings()
+        val pending = pendingRight
+        pendingRight = null
+        if (pending != null && now <= pending.deadline)
+            return perform(s.rightDoubleAction, pending.x, pending.y)
+        val expired = if (pending != null) perform(s.rightAction, pending.x, pending.y) else emptyList()
+        if (s.rightDoubleAction == ButtonAction.None) return expired + perform(s.rightAction, x, y)
+        pendingRight = PendingRight(now + tuning.doubleTapMs, x, y)
+        return expired
+    }
+
+    private fun perform(action: ButtonAction, x: Float, y: Float): List<TouchCommand> = when (action) {
+        ButtonAction.Back -> listOf(TouchCommand.Global(GlobalKey.Back))
+        ButtonAction.Home -> listOf(TouchCommand.Global(GlobalKey.Home))
+        ButtonAction.Recents -> listOf(TouchCommand.Global(GlobalKey.Recents))
+        ButtonAction.LongPress -> listOf(TouchCommand.LongPress(x, y))
+        ButtonAction.DoubleTap, ButtonAction.None -> emptyList()
+    }
 
     fun middleDown(): List<TouchCommand> =
         if (settings().middleHome) listOf(TouchCommand.Global(GlobalKey.Home)) else emptyList()
@@ -151,6 +206,7 @@ class TouchPlanner(private val tuning: TouchTuning = TouchTuning(), private val 
 
     /** The pointer left, or the receiver stopped: lifts a finger that is down. */
     fun reset(): List<TouchCommand> {
+        pendingRight = null
         val was = state
         state = State.Idle
         return if (was == State.Held || was == State.Drag) listOf(TouchCommand.Release(if (was == State.Drag) x else downX, if (was == State.Drag) y else downY)) else emptyList()

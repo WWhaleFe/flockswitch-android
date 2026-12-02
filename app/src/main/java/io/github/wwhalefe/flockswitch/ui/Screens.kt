@@ -590,20 +590,20 @@ private fun SegmentLabel(text: String) =
  *  language) it is a drop-down instead. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun <T> ValuePicker(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, enabled: Boolean = true, onPick: (T) -> Unit) {
+private fun <T> ValuePicker(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, enabled: Boolean = true, disabled: Set<T> = emptySet(), onPick: (T) -> Unit) {
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelLarge
     val widest = with(LocalDensity.current) { options.maxOf { measurer.measure(it.second, style).size.width }.toDp() }
     BoxWithConstraints(modifier.widthIn(max = 420.dp).fillMaxWidth()) {
         if (maxWidth / options.size < widest + 8.dp) {
-            ValueMenu(options, selected, enabled = enabled, onPick = onPick)
+            ValueMenu(options, selected, enabled = enabled, disabled = disabled, onPick = onPick)
         } else {
             SegmentRow(Modifier.fillMaxWidth()) {
                 options.forEachIndexed { i, (value, label) ->
                     SegmentedButton(
                         selected = selected == value,
                         onClick = { onPick(value) },
-                        enabled = enabled,
+                        enabled = enabled && value !in disabled,
                         shape = SegmentedButtonDefaults.itemShape(index = i, count = options.size),
                         contentPadding = SegmentPadding,
                         icon = {},
@@ -617,7 +617,7 @@ private fun <T> ValuePicker(options: List<Pair<T, String>>, selected: T, modifie
 
 /** A drop-down button: the chosen value on the left, the arrow on the right. */
 @Composable
-private fun <T> ValueMenu(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, enabled: Boolean = true, onPick: (T) -> Unit) {
+private fun <T> ValueMenu(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, enabled: Boolean = true, disabled: Set<T> = emptySet(), onPick: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box(modifier.widthIn(max = 420.dp).fillMaxWidth()) {
         OutlinedButton(
@@ -637,7 +637,7 @@ private fun <T> ValueMenu(options: List<Pair<T, String>>, selected: T, modifier:
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             for ((value, label) in options) {
-                DropdownMenuItem(text = { Text(label) }, onClick = {
+                DropdownMenuItem(text = { Text(label) }, enabled = enabled && value !in disabled, onClick = {
                     open = false
                     onPick(value)
                 })
@@ -1841,15 +1841,47 @@ private fun NetworkTab(cfg: Config, s: Status, update: (Config.() -> Config) -> 
     }
 
     Section(stringResource(R.string.net_touch_title)) {
+        val touch = n.buttonActionsDeduped()
+        val actions = listOf(
+            NetworkConfig.RIGHT_BACK to stringResource(R.string.net_touch_right_back),
+            NetworkConfig.RIGHT_HOME to stringResource(R.string.net_touch_middle_home),
+            NetworkConfig.RIGHT_LONG_PRESS to stringResource(R.string.net_touch_right_long),
+            NetworkConfig.RIGHT_RECENTS to stringResource(R.string.net_touch_recents),
+        )
+        val none = NetworkConfig.MIDDLE_NONE to stringResource(R.string.net_touch_middle_none)
+        fun used(first: String, second: String) = setOf(first, second) -
+            setOf(NetworkConfig.MIDDLE_NONE, NetworkConfig.DOUBLE_TAP)
+        LabeledControl(stringResource(R.string.net_touch_left_double)) {
+            ValuePicker(
+                listOf(NetworkConfig.DOUBLE_TAP to stringResource(R.string.net_touch_double_tap)) + actions,
+                touch.left_double,
+                disabled = used(touch.right_button, touch.right_double),
+            ) { v -> update {
+                if (v in used(network.right_button, network.right_double)) this
+                else copy(network = network.copy(left_double = v).buttonActionsDeduped())
+            } }
+        }
         LabeledControl(stringResource(R.string.net_touch_right)) {
             ValuePicker(
-                listOf(
-                    NetworkConfig.RIGHT_BACK to stringResource(R.string.net_touch_right_back),
-                    NetworkConfig.RIGHT_LONG_PRESS to stringResource(R.string.net_touch_right_long),
-                ),
-                n.right_button,
-            ) { v -> update { copy(network = network.copy(right_button = v)) } }
+                actions + none,
+                touch.right_button,
+                disabled = used(touch.left_double, touch.right_double),
+            ) { v -> update {
+                if (v in used(network.left_double, network.right_double)) this
+                else copy(network = network.copy(right_button = v).buttonActionsDeduped())
+            } }
         }
+        LabeledControl(stringResource(R.string.net_touch_right_double)) {
+            ValuePicker(
+                listOf(none) + actions,
+                touch.right_double,
+                disabled = used(touch.right_button, touch.left_double),
+            ) { v -> update {
+                if (v in used(network.right_button, network.left_double)) this
+                else copy(network = network.copy(right_double = v).buttonActionsDeduped())
+            } }
+        }
+        Hint(stringResource(R.string.net_touch_actions_hint))
         LabeledControl(stringResource(R.string.net_touch_middle)) {
             ValuePicker(
                 listOf(

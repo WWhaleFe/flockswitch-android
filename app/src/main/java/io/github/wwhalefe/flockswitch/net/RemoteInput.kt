@@ -148,7 +148,7 @@ class RemoteInput(private val service: AccessibilityService) {
                 val now = SystemClock.uptimeMillis()
                 when (a.getString("button")) {
                     "Left" -> run(if (down) planner.leftDown(now) else planner.leftUp(now))
-                    "Right" -> if (down) run(planner.rightDown())
+                    "Right" -> if (down) run(planner.rightDown(now))
                     "Back" -> if (down) run(planner.back())
                     "Middle" -> if (down) run(planner.middleDown())
                     "Forward" -> if (down) run(planner.forward())

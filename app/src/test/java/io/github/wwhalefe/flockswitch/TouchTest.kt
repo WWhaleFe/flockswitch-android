@@ -81,10 +81,110 @@ class TouchTest {
 
     @Test fun rightButtonIsBackOrALongPress() {
         at(30f, 40f)
-        assertEquals(listOf<TouchCommand>(Global(GlobalKey.Back)), planner.rightDown())
-        settings = TouchSettings(rightLongPress = true)
-        assertEquals(listOf<TouchCommand>(LongPress(30f, 40f)), planner.rightDown())
+        assertEquals(listOf<TouchCommand>(Global(GlobalKey.Back)), planner.rightDown(0))
+        settings = TouchSettings(rightAction = ButtonAction.LongPress)
+        assertEquals(listOf<TouchCommand>(LongPress(30f, 40f)), planner.rightDown(0))
         assertEquals(listOf<TouchCommand>(Global(GlobalKey.Back)), planner.back())
+    }
+
+    @Test fun customLeftDoubleActsImmediatelyAndEndsThePair() {
+        settings = TouchSettings(leftDoubleAction = ButtonAction.Home)
+        at(10f, 20f)
+        planner.leftDown(0)
+        assertEquals(listOf<TouchCommand>(Tap(10f, 20f)), planner.leftUp(30))
+        planner.leftDown(60)
+        assertEquals(listOf<TouchCommand>(Global(GlobalKey.Home)), planner.leftUp(90))
+        planner.leftDown(120)
+        assertEquals(listOf<TouchCommand>(Tap(10f, 20f)), planner.leftUp(150))
+    }
+
+    @Test fun leftDoubleLongPressUsesTheFirstTapSpot() {
+        settings = TouchSettings(leftDoubleAction = ButtonAction.LongPress)
+        at(10f, 20f)
+        planner.leftDown(0); planner.leftUp(30)
+        at(15f, 25f)
+        planner.leftDown(60)
+        assertEquals(listOf<TouchCommand>(LongPress(10f, 20f)), planner.leftUp(90))
+    }
+
+    @Test fun rightSingleWaitsUntilTheDoubleClickDeadline() {
+        settings = TouchSettings(rightDoubleAction = ButtonAction.Recents)
+        assertEquals(emptyList<TouchCommand>(), planner.rightDown(10))
+        assertEquals(310L, planner.wakeAt)
+        assertEquals(emptyList<TouchCommand>(), planner.tick(309))
+        assertEquals(listOf<TouchCommand>(Global(GlobalKey.Back)), planner.tick(310))
+        assertNull(planner.wakeAt)
+        assertEquals(emptyList<TouchCommand>(), planner.tick(400))
+    }
+
+    @Test fun rightDoubleAtTheDeadlineRunsOnce() {
+        settings = TouchSettings(rightDoubleAction = ButtonAction.Recents)
+        assertEquals(emptyList<TouchCommand>(), planner.rightDown(10))
+        assertEquals(listOf<TouchCommand>(Global(GlobalKey.Recents)), planner.rightDown(310))
+        assertNull(planner.wakeAt)
+        assertEquals(emptyList<TouchCommand>(), planner.tick(500))
+    }
+
+    @Test fun rightActionsUseTheFirstClickSpot() {
+        settings = TouchSettings(rightAction = ButtonAction.LongPress, rightDoubleAction = ButtonAction.Recents)
+        at(10f, 20f)
+        planner.rightDown(0)
+        at(100f, 200f)
+        assertEquals(listOf<TouchCommand>(LongPress(10f, 20f)), planner.tick(300))
+        settings = TouchSettings(rightDoubleAction = ButtonAction.LongPress)
+        at(30f, 40f)
+        planner.rightDown(400)
+        at(100f, 200f)
+        assertEquals(listOf<TouchCommand>(LongPress(30f, 40f)), planner.rightDown(500))
+    }
+
+    @Test fun aLateRightClickDeliversTheExpiredSingleAndStartsAnotherWait() {
+        settings = TouchSettings(rightDoubleAction = ButtonAction.Recents)
+        planner.rightDown(0)
+        assertEquals(listOf<TouchCommand>(Global(GlobalKey.Back)), planner.rightDown(301))
+        assertEquals(601L, planner.wakeAt)
+        assertEquals(listOf<TouchCommand>(Global(GlobalKey.Back)), planner.tick(601))
+    }
+
+    @Test fun rightClickWithoutADoubleActionNeverSchedulesAWake() {
+        assertEquals(listOf<TouchCommand>(Global(GlobalKey.Back)), planner.rightDown(10))
+        assertNull(planner.wakeAt)
+        settings = TouchSettings(rightAction = ButtonAction.None)
+        assertEquals(emptyList<TouchCommand>(), planner.rightDown(20))
+        assertNull(planner.wakeAt)
+    }
+
+    @Test fun resetClearsAPendingRightClickButCancellationKeepsIt() {
+        settings = TouchSettings(rightDoubleAction = ButtonAction.Recents)
+        planner.rightDown(0)
+        assertEquals(emptyList<TouchCommand>(), planner.reset())
+        assertNull(planner.wakeAt)
+        assertEquals(emptyList<TouchCommand>(), planner.tick(300))
+        // A dropped left gesture has nothing to do with a right click waiting for its pair.
+        planner.rightDown(400)
+        planner.cancelled()
+        assertEquals(700L, planner.wakeAt)
+        assertEquals(listOf(TouchCommand.Global(GlobalKey.Back)), planner.tick(700))
+    }
+
+    @Test fun wakeHandlesBothHoldAndRightClickDeadlines() {
+        settings = TouchSettings(rightDoubleAction = ButtonAction.Recents)
+        at(10f, 20f)
+        planner.rightDown(0)
+        planner.leftDown(200)
+        assertEquals(300L, planner.wakeAt)
+        assertEquals(listOf<TouchCommand>(Press(10f, 20f), Global(GlobalKey.Back)), planner.tick(320))
+        assertNull(planner.wakeAt)
+    }
+
+    @Test fun anEarlierHoldKeepsTheRightClickWakeScheduled() {
+        settings = TouchSettings(rightDoubleAction = ButtonAction.Recents)
+        planner.leftDown(0)
+        planner.rightDown(10)
+        assertEquals(120L, planner.wakeAt)
+        assertEquals(listOf<TouchCommand>(Press(0f, 0f)), planner.tick(120))
+        assertEquals(310L, planner.wakeAt)
+        assertEquals(listOf<TouchCommand>(Global(GlobalKey.Back)), planner.tick(310))
     }
 
     @Test fun middleButtonIsHomeOrNothing() {
@@ -175,11 +275,40 @@ class TouchTest {
     }
 
     @Test fun touchOptionsComeFromTheNetworkConfig() {
-        assertEquals(TouchSettings(false, true), TouchSettings.of(NetworkConfig()))
-        assertEquals(TouchSettings(true, false), TouchSettings.of(NetworkConfig(right_button = "long_press", middle_button = "none")))
+        assertEquals(TouchSettings(), TouchSettings.of(NetworkConfig()))
+        assertEquals(TouchSettings(rightAction = ButtonAction.LongPress, middleHome = false), TouchSettings.of(NetworkConfig(right_button = "long_press", middle_button = "none")))
         assertTrue(NetworkConfig(right_button = "x").problems().isNotEmpty())
         assertTrue(NetworkConfig(middle_button = "x").problems().isNotEmpty())
         assertTrue(NetworkConfig().problems().isEmpty())
+    }
+
+    @Test fun buttonActionDuplicatesKeepThePriorityWithoutInvalidatingConfig() {
+        val all = NetworkConfig(right_button = "home", left_double = "home", right_double = "home")
+        assertTrue(all.problems().isEmpty())
+        assertEquals(all.copy(left_double = "double_tap", right_double = "none"), all.buttonActionsDeduped())
+        assertEquals(TouchSettings(rightAction = ButtonAction.Home), TouchSettings.of(all))
+        val lower = NetworkConfig(left_double = "recents", right_double = "recents")
+        assertEquals(lower.copy(right_double = "none"), lower.buttonActionsDeduped())
+        val sharedNone = NetworkConfig(right_button = "none", right_double = "none")
+        assertEquals(sharedNone, sharedNone.buttonActionsDeduped())
+        assertEquals(all, Config.fromJson(Config(network = all).toJson()).network)
+        assertTrue(NetworkConfig(left_double = "x").problems().isNotEmpty())
+        assertTrue(NetworkConfig(right_double = "x").problems().isNotEmpty())
+        assertTrue(NetworkConfig(left_double = "none").problems().isNotEmpty())
+        assertTrue(NetworkConfig(right_button = "double_tap").problems().isNotEmpty())
+        assertTrue(NetworkConfig(right_double = "double_tap").problems().isNotEmpty())
+        for (action in NetworkConfig.BUTTON_ACTIONS) {
+            assertTrue(NetworkConfig(right_button = action, left_double = action, right_double = action).problems().isEmpty())
+        }
+    }
+
+    @Test fun oldJsonKeepsItsRightActionAndDefaultsTheNewFields() {
+        for (action in listOf("back", "long_press")) {
+            val network = Config.fromJson("""{"network":{"right_button":"$action"}}""").network
+            assertEquals(NetworkConfig(right_button = action), network)
+            assertEquals(ButtonAction.DoubleTap, TouchSettings.of(network).leftDoubleAction)
+            assertEquals(ButtonAction.None, TouchSettings.of(network).rightDoubleAction)
+        }
     }
 
     @Test fun pausedPeersAndMonitorTilesCameInTheStatus() {
