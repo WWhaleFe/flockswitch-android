@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.6.1 - 2026-12-02
+
+- Mouse as touch: **left double-click**, **right click** and **right double-click** each get their own action: Back, Home, long press, Recent apps or nothing (left double-click: a double tap as before, by default). An action can be on one of the three only; one already in use is greyed out on the others.
+  - A left click still taps at once. With an action on the left double-click, the second click runs it instead of a second tap.
+  - With a right double-click set, a right click waits a moment (the system double-tap time, about 0.3 s) for a second click. Without one, it acts at once as before.
+- Version 2.6.1 (versionCode 23)
+
 ## 2.6.0 - 2026-12-02
 
 - Clipboard: text, images and files copied or shared on this device go to the computer (the master), which passes them on to the other subs, so they can move from one Android device to another too. Android lets only an app on screen read the clipboard, so there are three ways:
