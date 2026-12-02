@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="마우스·키보드 한 벌로 컴퓨터와 안드로이드를 오가는 무료 앱 flockswitch의 Google Play 비공개 테스터를 모집합니다.">
+<meta property="og:title" content="flockswitch 안드로이드 테스터 모집">
+<meta property="og:description" content="14일 비공개 테스트에 함께해 주세요. 참여 방법을 단계별로 안내합니다.">
+<link rel="icon" href="img/icon.png">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>flockswitch 테스터 모집</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one reading column (max 1080) on the light grey of the app icon; a desk diagram is the one rich moment, the lime dot marks "where the cursor is" and "done". */
+:root {
+  --bg: #f2f3f5;
+  --surface: #ffffff;
+  --sunk: #e8eaee;
+  --ink: #1b1c1f;
+  --ink-2: #474a52;
+  --muted: #6b6f78;
+  --line: rgba(27, 28, 31, 0.1);
+  --hatch: #c7cad1;
+  --lime: #d4f23a;
+  --btn: #1b1c1f;
+  --btn-ink: #ffffff;
+  --focus: #1b1c1f;
+  --warn-bg: #fff6d6;
+  --warn-ink: #5c4600;
+  --font: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141518; --surface: #1c1e22; --sunk: #24272c; --ink: #eceef1; --ink-2: #b9bcc3; --muted: #8d919a;
+    --line: rgba(236, 238, 241, 0.1); --hatch: #3a3e45; --btn: #eceef1; --btn-ink: #141518; --focus: #eceef1;
+    --warn-bg: #2d2814; --warn-ink: #f0dc8c; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141518; --surface: #1c1e22; --sunk: #24272c; --ink: #eceef1; --ink-2: #b9bcc3; --muted: #8d919a;
+  --line: rgba(236, 238, 241, 0.1); --hatch: #3a3e45; --btn: #eceef1; --btn-ink: #141518; --focus: #eceef1;
+  --warn-bg: #2d2814; --warn-ink: #f0dc8c; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.7;
+  word-break: keep-all; overflow-wrap: anywhere;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
+.wrap { max-width: 1080px; margin: 0 auto; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+p { margin: 0; }
+.mono { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+
+/* header */
+.top {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  border-bottom: 1px solid var(--line); margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))) 0 calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+  padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+}
+.top .wrap { display: flex; align-items: center; gap: 24px; height: 60px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; text-decoration: none; }
+.brand img { width: 28px; height: 28px; border-radius: 7px; }
+.top nav { display: flex; gap: 20px; margin-left: auto; font-size: 15px; }
+.top nav a { text-decoration: none; color: var(--ink-2); transition: color 0.15s var(--ease); }
+.top nav a:hover { color: var(--ink); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px;
+  border-radius: 10px; font: 600 15px/1 var(--font); text-decoration: none; cursor: pointer; border: 1px solid transparent;
+  transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease), transform 0.1s var(--ease);
+}
+.btn:active { transform: scale(0.98); }
+.btn-primary { background: var(--btn); color: var(--btn-ink); }
+.btn-primary:hover { background: color-mix(in srgb, var(--btn) 86%, var(--bg)); }
+.btn-quiet { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn-quiet:hover { background: var(--sunk); }
+.btn-sm { min-height: 36px; padding: 0 14px; font-size: 14px; }
+@media (max-width: 720px) { .top nav { display: none; } .top .btn { margin-left: auto; } }
+
+/* hero */
+.hero { padding-block: 56px 64px; }
+.hero .wrap { display: grid; grid-template-columns: 1fr 1.05fr; gap: 48px; align-items: center; }
+.hero .wrap > * { min-width: 0; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--ink-2); margin-bottom: 16px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 1px rgba(27, 28, 31, 0.25); flex: none; }
+h1 { font-size: clamp(30px, 4.4vw, 44px); line-height: 1.3; font-weight: 700; letter-spacing: -0.01em; }
+.lead { margin-top: 20px; font-size: 17px; color: var(--ink-2); max-width: 34em; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 28px 0 0; padding: 0; list-style: none; font-size: 14px; color: var(--muted); }
+.facts li { display: flex; align-items: center; gap: 6px; }
+.facts svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+.desk { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; }
+.desk svg { display: block; width: 100%; height: auto; }
+.desk figcaption { margin-top: 12px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.d-frame { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; }
+.d-screen { fill: var(--sunk); }
+.d-hatch-bg { fill: url(#hatch); }
+.d-dash { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 6 6; }
+.d-path { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 2 8; }
+.d-label { font: 500 13px var(--font); fill: var(--ink-2); }
+.d-sub { font: 400 11.5px var(--mono); fill: var(--muted); }
+.d-key { fill: var(--sunk); }
+.d-ink { fill: var(--ink); }
+.d-lime { fill: #d4f23a; stroke: #1b1c1f; stroke-width: 1.5; }
+.d-ring { fill: none; stroke: #9db81a; stroke-width: 1.5; }
+.d-hatch-line { stroke: var(--hatch); stroke-width: 3; }
+.d-seam { stroke: var(--ink); stroke-width: 2; }
+@media (max-width: 860px) { .hero .wrap { grid-template-columns: 1fr; gap: 36px; } .hero { padding-block: 36px 48px; } }
+
+/* sections */
+section.block { padding-block: 64px; border-top: 1px solid var(--line); }
+.head { max-width: 40em; margin-bottom: 36px; }
+h2 { font-size: clamp(24px, 3vw, 30px); line-height: 1.35; font-weight: 700; }
+.head p { margin-top: 12px; color: var(--ink-2); }
+h3 { font-size: 18px; line-height: 1.45; font-weight: 600; }
+
+.ways { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.way { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.way p { color: var(--ink-2); }
+.way .mono { margin-top: auto; padding-top: 8px; }
+.tag { align-self: flex-start; font: 500 12px var(--mono); color: var(--ink-2); background: var(--sunk); border-radius: 6px; padding: 2px 8px; }
+@media (max-width: 720px) { .ways { grid-template-columns: 1fr; } }
+
+.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px 28px; margin-top: 48px; }
+.feature { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.feature .ic { width: 36px; height: 36px; border-radius: 10px; background: var(--sunk); display: grid; place-items: center; margin-bottom: 4px; }
+.feature .ic svg { width: 18px; height: 18px; stroke: var(--ink); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.feature p { color: var(--ink-2); font-size: 15px; }
+@media (max-width: 860px) { .features { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .features { grid-template-columns: 1fr; } }
+
+.shots { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 4px 16px; margin-top: 48px; }
+.shots figure { margin: 0; flex: none; width: 216px; scroll-snap-align: start; }
+.shots img { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 14px; border: 1px solid var(--line); background: var(--sunk); }
+.shots figcaption { margin-top: 8px; font-size: 14px; color: var(--muted); }
+
+.why { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.why div { border-top: 2px solid var(--ink); padding-top: 16px; min-width: 0; }
+.why p { margin-top: 8px; color: var(--ink-2); font-size: 15px; }
+@media (max-width: 860px) { .why { grid-template-columns: 1fr 1fr; gap: 28px 16px; } }
+@media (max-width: 480px) { .why { grid-template-columns: 1fr; } }
+
+/* join */
+.need { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+.need > div { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 24px; min-width: 0; }
+.need ul { margin: 10px 0 0; padding-left: 20px; color: var(--ink-2); }
+.need li + li { margin-top: 4px; }
+.need .small { margin-top: 10px; font-size: 14px; color: var(--muted); }
+@media (max-width: 720px) { .need { grid-template-columns: 1fr; } }
+.callout { display: flex; gap: 14px; background: var(--warn-bg); color: var(--warn-ink); border-radius: 14px; padding: 18px 20px; margin-bottom: 32px; }
+.callout svg { width: 20px; height: 20px; flex: none; margin-top: 3px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; }
+.callout b { font-weight: 600; }
+
+.progress { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; font-size: 15px; color: var(--ink-2); flex-wrap: wrap; }
+.pips { display: flex; gap: 6px; }
+.pip { width: 12px; height: 12px; border-radius: 50%; background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); transition: background-color 0.2s var(--ease); }
+.pip.on { background: var(--lime); box-shadow: 0 0 0 1px rgba(27, 28, 31, 0.25); }
+.reset { margin-left: auto; background: none; border: 0; color: var(--muted); font: 14px var(--font); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; padding: 4px; }
+
+ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; counter-reset: step; }
+.step { display: grid; grid-template-columns: 44px 1fr; gap: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; transition: border-color 0.2s var(--ease); }
+.step.done { border-color: color-mix(in srgb, var(--ink) 35%, transparent); }
+.num { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font: 600 17px var(--mono); background: var(--sunk); color: var(--ink); transition: background-color 0.2s var(--ease); }
+.step.done .num { background: var(--lime); color: #1b1c1f; }
+.step-body { min-width: 0; display: grid; gap: 10px; }
+.step-body p { color: var(--ink-2); }
+.step-title { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.opt { font: 500 12px var(--mono); color: var(--muted); }
+.step-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 4px; }
+.check { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink-2); cursor: pointer; user-select: none; }
+.check input { width: 20px; height: 20px; accent-color: #1b1c1f; margin: 0; cursor: pointer; }
+.tip { font-size: 14px; color: var(--muted); background: var(--sunk); border-radius: 10px; padding: 10px 14px; }
+.tip b { color: var(--ink-2); font-weight: 600; }
+.date-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; font-size: 15px; color: var(--ink-2); }
+.date-row input { font: 15px var(--font); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-height: 40px; }
+.date-out { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.copy { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.copy code { font: 14px var(--mono); background: var(--sunk); padding: 6px 10px; border-radius: 8px; user-select: all; color: var(--ink); }
+.copy button { min-height: 36px; }
+@media (max-width: 480px) { .step { grid-template-columns: 1fr; gap: 12px; padding: 20px; } .num { width: 36px; height: 36px; font-size: 15px; } }
+
+/* faq */
+.faq { display: grid; gap: 8px; max-width: 800px; }
+.faq details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.faq summary { cursor: pointer; list-style: none; padding: 16px 20px; font-weight: 600; display: flex; justify-content: space-between; gap: 16px; align-items: center; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary svg { width: 18px; height: 18px; stroke: var(--muted); fill: none; stroke-width: 1.8; flex: none; transition: transform 0.2s var(--ease); }
+.faq details[open] summary svg { transform: rotate(180deg); }
+.faq details p { padding: 0 20px 18px; color: var(--ink-2); }
+
+footer { border-top: 1px solid var(--line); padding-block: 40px 56px; font-size: 14px; color: var(--muted); }
+footer .wrap { display: grid; gap: 20px; }
+.dl { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.dl a { color: var(--ink-2); text-underline-offset: 3px; }
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 8px); opacity: 0; background: var(--btn); color: var(--btn-ink); padding: 10px 16px; border-radius: 10px; font-size: 14px; pointer-events: none; transition: opacity 0.2s var(--ease), transform 0.2s var(--ease); z-index: 20; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="img/icon.png" alt="" width="28" height="28">flockswitch</a>
+    <nav aria-label="페이지 안내">
+      <a href="#features">기능</a>
+      <a href="#why">장점</a>
+      <a href="#join">참여 방법</a>
+      <a href="#faq">자주 묻는 질문</a>
+    </nav>
+    <a class="btn btn-primary btn-sm" href="#join">테스터 참여하기</a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Android 비공개 테스터 모집 · 14일</p>
+        <h1>마우스·키보드 한 벌로 컴퓨터와 안드로이드를 오가세요</h1>
+        <p class="lead">flockswitch는 커서를 화면 가장자리로 밀거나 로지텍 마우스 버튼 하나를 누르면, 마우스와 키보드가 함께 다른 기기로 넘어가는 무료 앱입니다. Google Play 정식 출시 전에 14일 동안 함께 써 주실 안드로이드 사용자를 찾고 있어요.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="#join">참여 방법 보기</a>
+          <a class="btn btn-quiet" href="#features">어떤 앱인지 보기</a>
+        </div>
+        <ul class="facts">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>무료</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>광고 없음</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>회원가입 없음</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>개인정보 수집 없음</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>오픈소스(MIT)</li>
+        </ul>
+      </div>
+
+      <figure class="desk" aria-label="책상 위 Windows PC, Mac, 안드로이드 태블릿 사이를 커서가 오른쪽으로 넘어가는 그림">
+        <svg viewBox="0 0 520 330" role="img" aria-hidden="true">
+          <defs>
+            <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+              <line x1="0" y1="0" x2="0" y2="10" class="d-hatch-line"/>
+            </pattern>
+          </defs>
+          <!-- Windows monitor (master) -->
+          <rect class="d-frame" x="14" y="30" width="190" height="122" rx="10"/>
+          <rect class="d-screen" x="24" y="40" width="170" height="102" rx="4"/>
+          <path class="d-ink" d="M101 152h16l4 22h-24z"/>
+          <rect class="d-ink" x="84" y="172" width="50" height="5" rx="2.5"/>
+          <text class="d-label" x="109" y="202" text-anchor="middle">Windows PC</text>
+          <text class="d-sub" x="109" y="220" text-anchor="middle">마스터</text>
+          <!-- Mac laptop -->
+          <rect class="d-frame" x="232" y="62" width="150" height="94" rx="8"/>
+          <rect class="d-screen" x="241" y="71" width="132" height="76" rx="3"/>
+          <path class="d-frame" d="M220 158h174l-8 12H228z"/>
+          <text class="d-label" x="307" y="202" text-anchor="middle">Mac</text>
+          <text class="d-sub" x="307" y="220" text-anchor="middle">서브</text>
+          <!-- Android tablet, drawn like the icon's second tile -->
+          <rect x="408" y="44" width="98" height="132" rx="12" class="d-hatch-bg"/>
+          <rect class="d-dash" x="408" y="44" width="98" height="132" rx="12"/>
+          <text class="d-label" x="457" y="202" text-anchor="middle">Android</text>
+          <text class="d-sub" x="457" y="220" text-anchor="middle">서브 · 지금 여기</text>
+          <!-- cursor route -->
+          <path id="route" class="d-path" d="M110 92 C 170 92, 200 104, 232 104 S 330 112, 382 110 S 430 108, 457 110"/>
+          <circle class="d-ring" cx="457" cy="110" r="15"/>
+          <circle id="cursor" class="d-lime" cx="457" cy="110" r="8"/>
+          <!-- one keyboard and one mouse -->
+          <rect class="d-frame" x="150" y="250" width="196" height="54" rx="8"/>
+          <g class="d-key">
+            <rect x="162" y="261" width="172" height="9" rx="2"/>
+            <rect x="162" y="274" width="172" height="9" rx="2"/>
+            <rect x="200" y="287" width="96" height="9" rx="2"/>
+          </g>
+          <rect class="d-frame" x="370" y="246" width="40" height="62" rx="20"/>
+          <line x1="390" y1="248" x2="390" y2="268" class="d-seam"/>
+          <circle class="d-lime" cx="398" cy="285" r="4"/>
+          <text class="d-sub" x="280" y="326" text-anchor="middle">키보드·마우스 한 벌</text>
+        </svg>
+        <figcaption>
+          <span class="mono">커서를 오른쪽 끝으로 밀면 다음 기기로</span>
+          <span class="mono">로지텍 버튼으로도 전환</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="block" id="features">
+    <div class="wrap">
+      <div class="head">
+        <h2>두 가지 방법으로 넘어갑니다</h2>
+        <p>둘 중 하나만 써도 되고, 함께 써도 됩니다. 안드로이드 기기는 입력을 받는 쪽(서브)이 됩니다.</p>
+      </div>
+      <div class="ways">
+        <article class="way">
+          <span class="tag">마우스 브랜드 상관없음</span>
+          <h3>네트워크로 넘기기</h3>
+          <p>Mac·Windows·Linux 컴퓨터에 flockswitch를 켜고 휴대전화나 태블릿과 짝을 맺으면, 컴퓨터의 마우스와 키보드로 안드로이드 기기를 씁니다. 커서를 가장자리로 밀면 넘어오고 반대쪽으로 밀면 돌아갑니다.</p>
+          <span class="mono">같은 와이파이 · 6자리 숫자로 짝 맺기 · 연결 암호화</span>
+        </article>
+        <article class="way">
+          <span class="tag">Logitech 멀티 페어링 마우스</span>
+          <h3>로지텍 Easy-Switch 전환</h3>
+          <p>마우스 버튼, 화면 모서리, 빠른 설정 타일로 Logitech 마우스와 키보드를 함께 다른 채널(1·2·3)로 보냅니다. 기기끼리 네트워크가 필요 없어 회사나 보안 네트워크에서도 동작합니다.</p>
+          <span class="mono">MX Master 3·4에서 확인 · 블루투스 또는 수신기</span>
+        </article>
+      </div>
+
+      <div class="features">
+        <div class="feature">
+          <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M15 11h6M18 8l3 3-3 3"/></svg></div>
+          <h3>화면 가장자리로 이동</h3>
+          <p>배치 지도에서 기기를 왼쪽·오른쪽·위·아래에 놓으면 그쪽 가장자리로 커서가 넘어갑니다.</p>
+        </div>
+        <div class="feature">
+          <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M12 11v6M9 14l3 3 3-3"/></svg></div>
+          <h3>클립보드와 파일</h3>
+          <p>컴퓨터에서 복사한 글과 이미지를 휴대전화에 붙여 넣고, 받은 파일은 다운로드/flockswitch에 저장됩니다. 휴대전화에서 복사하거나 공유한 내용도 컴퓨터로 보냅니다.</p>
+        </div>
+        <div class="feature">
+          <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg></div>
+          <h3>마우스를 터치로</h3>
+          <p>클릭은 탭, 누른 채 움직이면 드래그, 휠은 스크롤입니다. 왼쪽 더블클릭·오른쪽 클릭·오른쪽 더블클릭에 뒤로 가기, 홈, 길게 누르기, 최근 앱을 정할 수 있어요.</p>
+        </div>
+        <div class="feature">
+          <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></div>
+          <h3>한글 입력과 키 맞춤</h3>
+          <p>컴퓨터의 한/영 키로 두벌식 한글을 바로 입력합니다. Mac의 Command와 Windows의 Ctrl처럼 운영체제마다 다른 보조키도 맞춰 줍니다.</p>
+        </div>
+        <div class="feature">
+          <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/></svg></div>
+          <h3>포인터 속도와 마우스 찾기</h3>
+          <p>화면 크기에 맞게 커서 속도를 50~300%로 고르고, 커서가 도착하면 펄스 링이나 스포트라이트로 위치를 보여 줍니다.</p>
+        </div>
+        <div class="feature">
+          <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+          <h3>설정 백업</h3>
+          <p>설정을 저장하고 불러오거나 다른 기기로 옮깁니다. 로지텍 버튼별 채널, 전환 효과, MX Master 4 진동도 여기서 함께 관리돼요.</p>
+        </div>
+      </div>
+
+      <div class="shots" tabindex="0" aria-label="앱 화면 미리 보기, 옆으로 넘겨 보세요">
+        <figure><img src="img/01-network.jpg" alt="네트워크 화면: 마스터 마우스 연결 상태와 근처 컴퓨터 목록" width="540" height="960" loading="lazy"><figcaption>네트워크</figcaption></figure>
+        <figure><img src="img/02-touch.jpg" alt="마우스를 터치로 설정 화면" width="540" height="960" loading="lazy"><figcaption>마우스를 터치로</figcaption></figure>
+        <figure><img src="img/03-keys.jpg" alt="운영체제별 키 맞춤 설정 화면" width="540" height="960" loading="lazy"><figcaption>키 맞춤</figcaption></figure>
+        <figure><img src="img/04-buttons.jpg" alt="로지텍 버튼별 이동할 채널 설정 화면" width="540" height="960" loading="lazy"><figcaption>로지텍 버튼</figcaption></figure>
+        <figure><img src="img/05-edges.jpg" alt="화면 모서리 전환 설정 화면" width="540" height="960" loading="lazy"><figcaption>화면 모서리</figcaption></figure>
+        <figure><img src="img/06-effects.jpg" alt="전환 대기 효과 설정 화면" width="540" height="960" loading="lazy"><figcaption>전환 효과</figcaption></figure>
+        <figure><img src="img/08-general.jpg" alt="일반 설정과 백업 화면" width="540" height="960" loading="lazy"><figcaption>일반·백업</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="why">
+    <div class="wrap">
+      <div class="head">
+        <h2>이런 점이 좋아요</h2>
+      </div>
+      <div class="why">
+        <div>
+          <h3>책상 위에 한 벌이면 충분</h3>
+          <p>기기마다 키보드와 마우스를 따로 두거나, 채널 버튼을 두 번씩 누를 필요가 없습니다.</p>
+        </div>
+        <div>
+          <h3>운영체제를 가리지 않아요</h3>
+          <p>Mac, Windows, Linux, Android가 같은 기능을 씁니다. 컴퓨터 여러 대와 휴대전화를 한 화면처럼 이어 붙여요.</p>
+        </div>
+        <div>
+          <h3>내 정보는 내 기기에만</h3>
+          <p>계정, 광고, 분석 서버가 없고 개발자는 어떤 정보도 받지 않습니다. 네트워크는 짝 맺은 내 컴퓨터와 직접 통신할 때만 씁니다.</p>
+        </div>
+        <div>
+          <h3>무료 오픈소스</h3>
+          <p>MIT 라이선스로 공개되어 있어 누구나 코드를 볼 수 있습니다. 결제나 유료 기능도 없어요.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="join">
+    <div class="wrap">
+      <div class="head">
+        <h2>비공개 테스트 참여 방법</h2>
+        <p>Google은 새 앱을 정식 출시하기 전에 테스터 12명 이상이 14일 동안 앱을 설치해 두도록 요구합니다. 아래 순서대로 따라 하시면 되고, 앞의 세 단계는 몇 분이면 끝나요. 한 단계씩 끝날 때마다 체크해 두면 이 브라우저에 기억됩니다.</p>
+      </div>
+
+      <div class="need">
+        <div>
+          <h3>꼭 필요해요</h3>
+          <ul>
+            <li>Android 8.0 이상 휴대전화나 태블릿 (아이폰은 참여할 수 없어요)</li>
+            <li>그 기기의 Play 스토어에 로그인된 Google 계정</li>
+          </ul>
+        </div>
+        <div>
+          <h3>있으면 더 좋아요</h3>
+          <ul>
+            <li>Easy-Switch 버튼이 있는 Logitech 마우스 (MX Master, MX Anywhere, MX Ergo, Lift, M720 등)</li>
+            <li>또는 flockswitch를 설치할 Mac·Windows·Linux 컴퓨터</li>
+          </ul>
+          <p class="small">둘 다 없어도 괜찮아요. 설치해 두고 가끔 열어 보는 것만으로도 출시에 큰 도움이 됩니다.</p>
+        </div>
+      </div>
+
+      <div class="callout" role="note">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+        <p><b>모든 단계에서 같은 Google 계정을 써 주세요.</b> 그룹에 가입한 계정과 휴대전화 Play 스토어 계정이 다르면 테스트 페이지가 열리지 않습니다. Play 스토어 앱 오른쪽 위의 프로필 사진을 누르면 지금 계정을 볼 수 있어요.</p>
+      </div>
+
+      <div class="progress" aria-live="polite">
+        <div class="pips" id="pips" aria-hidden="true"></div>
+        <span id="progress-text">6단계 중 0단계 완료</span>
+        <button class="reset" id="reset" type="button">체크 지우기</button>
+      </div>
+
+      <ol class="steps">
+        <li class="step" data-step="1">
+          <span class="num" aria-hidden="true">1</span>
+          <div class="step-body">
+            <h3>Google 그룹에 가입하기</h3>
+            <p>테스터 명단은 Google 그룹으로 관리해요. 그룹 페이지를 열고 <b>그룹 가입</b>을 누르면 자동으로 테스터 명단에 들어갑니다. 따로 이메일을 보내실 필요는 없어요.</p>
+            <div class="tip"><b>그룹 주소</b> flockswitch-testers@googlegroups.com · 다른 회원에게 내 이메일이 보이지 않습니다. 컴퓨터에서 가입해도 괜찮아요.</div>
+            <div class="step-actions">
+              <a class="btn btn-primary btn-sm" href="https://groups.google.com/g/flockswitch-testers" target="_blank" rel="noopener">그룹 페이지 열기</a>
+              <label class="check"><input type="checkbox" id="c1">가입했어요</label>
+            </div>
+          </div>
+        </li>
+        <li class="step" data-step="2">
+          <span class="num" aria-hidden="true">2</span>
+          <div class="step-body">
+            <h3>테스터 되기</h3>
+            <p>테스트 참여 페이지를 열고 <b>테스터 되기</b>를 누릅니다. 휴대전화에서 여는 게 가장 편해요.</p>
+            <div class="tip"><b>"앱을 사용할 수 없음"이 보이면</b> 그룹 가입 계정과 지금 계정이 같은지 확인하고, 가입 직후라면 10분쯤 뒤에 다시 열어 주세요.</div>
+            <div class="step-actions">
+              <a class="btn btn-primary btn-sm" href="https://play.google.com/apps/testing/io.github.wwhalefe.flockswitch" target="_blank" rel="noopener">테스트 참여 페이지 열기</a>
+              <label class="check"><input type="checkbox" id="c2">테스터가 됐어요</label>
+            </div>
+          </div>
+        </li>
+        <li class="step" data-step="3">
+          <span class="num" aria-hidden="true">3</span>
+          <div class="step-body">
+            <h3>Play 스토어에서 설치하기</h3>
+            <p>같은 페이지의 <b>Google Play에서 다운로드</b>를 누르거나, Play 스토어에서 flockswitch를 찾아 설치합니다.</p>
+            <div class="tip"><b>GitHub에서 받은 flockswitch가 이미 있다면</b> 먼저 일반 탭의 설정 백업에서 저장해 두세요. 지우고 다시 설치해야 할 수 있어요.</div>
+            <div class="step-actions">
+              <label class="check"><input type="checkbox" id="c3">설치했어요</label>
+            </div>
+          </div>
+        </li>
+        <li class="step" data-step="4">
+          <span class="num" aria-hidden="true">4</span>
+          <div class="step-body">
+            <h3>앱을 한 번 열어 보기</h3>
+            <p>처음 열면 권한 안내가 나와요. 쓰고 싶은 기능에 필요한 것만 켜면 됩니다. 접근성 서비스는 선택이며, 켜기 전에 무엇에 쓰는지 먼저 안내하고 동의를 받습니다.</p>
+            <div class="step-actions">
+              <label class="check"><input type="checkbox" id="c4">열어 봤어요</label>
+            </div>
+          </div>
+        </li>
+        <li class="step" data-step="5">
+          <span class="num" aria-hidden="true">5</span>
+          <div class="step-body">
+            <h3>14일 동안 그대로 두기</h3>
+            <p>14일 동안 앱을 지우거나 테스트에서 나가지 말아 주세요. 며칠에 한 번 앱을 열어 보기만 해도 충분합니다.</p>
+            <div class="date-row">
+              <label for="start">설치한 날</label>
+              <input type="date" id="start">
+              <span>14일째 되는 날 <span class="date-out" id="end">설치한 날을 고르면 보여요</span></span>
+            </div>
+            <div class="step-actions">
+              <label class="check"><input type="checkbox" id="c5">14일을 채웠어요</label>
+            </div>
+          </div>
+        </li>
+        <li class="step" data-step="6">
+          <span class="num" aria-hidden="true">6</span>
+          <div class="step-body">
+            <div class="step-title"><h3>의견 보내기</h3><span class="opt">선택</span></div>
+            <p>불편한 점, 오류, 바라는 점을 알려 주시면 앱을 고치는 데 큰 도움이 됩니다. 어떤 기기와 마우스로 써 보셨는지도 함께 적어 주세요. Play 스토어의 flockswitch 페이지에서 비공개 의견을 남기거나 메일로 보내 주세요.</p>
+            <div class="copy">
+              <code id="mail">feedback.wwhale@gmail.com</code>
+              <button class="btn btn-quiet btn-sm" type="button" data-copy="mail">주소 복사</button>
+            </div>
+            <div class="step-actions">
+              <label class="check"><input type="checkbox" id="c6">보냈어요</label>
+            </div>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="block" id="faq">
+    <div class="wrap">
+      <div class="head">
+        <h2>자주 묻는 질문</h2>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>아이폰으로도 참여할 수 있나요?<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <p>아니요. 이번 테스트는 Google Play에서만 진행돼 안드로이드 기기가 필요합니다. 컴퓨터용 Mac·Windows·Linux 앱은 아래 링크에서 누구나 받을 수 있어요.</p>
+        </details>
+        <details>
+          <summary>로지텍 마우스가 없어도 되나요?<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <p>네. 설치해 두고 가끔 열어 보시는 것만으로 출시 조건을 채우는 데 도움이 됩니다. Mac·Windows·Linux 컴퓨터가 있다면 마우스 브랜드와 관계없이 네트워크 기능을 써 볼 수 있어요.</p>
+        </details>
+        <details>
+          <summary>돈이 드나요?<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <p>아니요. 앱은 무료이고 광고나 결제가 없습니다.</p>
+        </details>
+        <details>
+          <summary>어떤 정보가 개발자에게 가나요?<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <p>앱은 아무 정보도 보내지 않습니다. 계정, 광고, 분석 도구, 서버가 없어요. 그룹 관리자인 개발자는 그룹에 가입한 이메일 주소를 볼 수 있지만 다른 테스터에게는 보이지 않으며, 테스트 안내 말고는 쓰지 않습니다.</p>
+        </details>
+        <details>
+          <summary>접근성 권한은 왜 필요한가요?<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <p>짝 맺은 컴퓨터가 보낸 마우스·키보드 입력을 실행하고, 위·아래 모서리 전환과 마우스 찾기를 하는 데 씁니다. 입력한 키를 기록하거나 보관하지 않으며, Android 13 이상에서는 화면 내용을 읽지 않습니다. 켜지 않아도 테스트에는 참여할 수 있어요.</p>
+        </details>
+        <details>
+          <summary>14일 중간에 앱을 지웠어요<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <p>다시 설치해 주시면 됩니다. 다만 Google의 출시 조건이 14일 연속 참여라서, 되도록 지우지 말고 그대로 두어 주세요.</p>
+        </details>
+        <details>
+          <summary>테스트가 끝나면 어떻게 되나요?<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <p>앱은 그대로 쓰시면 되고, 정식 출시 뒤에도 Play 스토어로 업데이트를 받습니다. 테스트에서 나가고 싶으면 테스트 참여 페이지에서 나가기를 누르세요.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="copy">
+      <span>문의</span>
+      <code id="mail2">feedback.wwhale@gmail.com</code>
+      <button class="btn btn-quiet btn-sm" type="button" data-copy="mail2">주소 복사</button>
+    </div>
+    <div class="dl">
+      <span>컴퓨터용 내려받기</span>
+      <a href="https://github.com/WWhaleFe/flockswitch-mac/releases/latest" target="_blank" rel="noopener">Mac</a>
+      <a href="https://github.com/WWhaleFe/flockswitch-windows/releases/latest" target="_blank" rel="noopener">Windows</a>
+      <a href="https://github.com/WWhaleFe/flockswitch-linux/releases/latest" target="_blank" rel="noopener">Linux</a>
+      <a href="https://github.com/WWhaleFe/flockswitch-android/releases/latest" target="_blank" rel="noopener">Android (GitHub)</a>
+    </div>
+    <p>flockswitch는 개인이 만든 오픈소스(MIT) 앱이며 Logitech과 관계없습니다. Logitech, MX Master, Easy-Switch, Logi Bolt, Unifying은 Logitech의 상표입니다.</p>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  const KEY = "flockswitch-tester-steps";
+  const steps = [...document.querySelectorAll(".step")];
+  const pips = document.getElementById("pips");
+  const text = document.getElementById("progress-text");
+  const start = document.getElementById("start");
+  const end = document.getElementById("end");
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { saved = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
+
+  steps.forEach(() => { const p = document.createElement("span"); p.className = "pip"; pips.appendChild(p); });
+  const render = () => {
+    let n = 0;
+    steps.forEach((s, i) => {
+      const box = s.querySelector("input[type=checkbox]");
+      s.classList.toggle("done", box.checked);
+      pips.children[i].classList.toggle("on", box.checked);
+      if (box.checked) n++;
+    });
+    text.textContent = n === steps.length ? "모두 끝났어요. 함께해 주셔서 고맙습니다" : `${steps.length}단계 중 ${n}단계 완료`;
+  };
+  steps.forEach((s) => {
+    const box = s.querySelector("input[type=checkbox]");
+    box.checked = !!saved[box.id];
+    box.addEventListener("change", () => { saved[box.id] = box.checked; save(); render(); });
+  });
+
+  const days = ["일", "월", "화", "수", "목", "금", "토"];
+  const showEnd = () => {
+    if (!start.value) { end.textContent = "설치한 날을 고르면 보여요"; return; }
+    const [y, m, d] = start.value.split("-").map(Number);
+    const t = new Date(y, m - 1, d + 13);
+    end.textContent = `${t.getMonth() + 1}월 ${t.getDate()}일 (${days[t.getDay()]})`;
+  };
+  if (saved.start) start.value = saved.start;
+  start.addEventListener("change", () => { saved.start = start.value; save(); showEnd(); });
+
+  document.getElementById("reset").addEventListener("click", () => {
+    saved = {}; save();
+    steps.forEach((s) => { s.querySelector("input[type=checkbox]").checked = false; });
+    start.value = ""; showEnd(); render();
+  });
+
+  const toast = document.getElementById("toast");
+  let timer;
+  const say = (msg) => { toast.textContent = msg; toast.classList.add("show"); clearTimeout(timer); timer = setTimeout(() => toast.classList.remove("show"), 1800); };
+  document.querySelectorAll("[data-copy]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const el = document.getElementById(b.dataset.copy);
+      const value = el.textContent.trim();
+      const select = () => { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(value).then(() => say("주소를 복사했어요"), () => { select(); say("주소를 선택했어요. 길게 눌러 복사하세요"); });
+      } else { select(); say("주소를 선택했어요. 길게 눌러 복사하세요"); }
+    });
+  });
+
+  // The cursor dot travels from the master to the Android tablet once.
+  // At rest the dot sits on the tablet; with motion allowed it travels there once.
+  const cursor = document.getElementById("cursor");
+  const route = document.getElementById("route");
+  if (cursor && route && route.getTotalLength && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const total = route.getTotalLength();
+    const place = (f) => { const p = route.getPointAtLength(total * f); cursor.setAttribute("cx", p.x); cursor.setAttribute("cy", p.y); };
+    const ease = (t) => 1 - Math.pow(1 - t, 3);
+    place(0);
+    let t0;
+    const step = (now) => {
+      if (t0 === undefined) t0 = now + 400;
+      const t = Math.min(1, Math.max(0, (now - t0) / 2200));
+      place(ease(t));
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  showEnd(); render();
+})();
+</script>
+</body>
+</html>
