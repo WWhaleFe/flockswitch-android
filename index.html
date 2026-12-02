@@ -198,6 +198,26 @@ ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; co
 .faq details[open] summary svg { transform: rotate(180deg); }
 .faq details p { padding: 0 20px 18px; color: var(--ink-2); }
 
+/* install on other devices */
+.os { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.os-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.os-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.os-head h3 { font-size: 20px; }
+.way-row { display: grid; gap: 6px; }
+.way-row + .way-row { border-top: 1px solid var(--line); padding-top: 16px; }
+.way-row p { color: var(--ink-2); font-size: 15px; }
+.way-row b { font-weight: 600; color: var(--ink); }
+.way-row .way-name { display: flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 600; font-size: 16px; }
+.cmd { display: flex; align-items: flex-start; gap: 8px; background: var(--sunk); border-radius: 10px; padding: 8px 8px 8px 14px; margin-top: 4px; }
+.cmd code { flex: 1; min-width: 0; font: 13px/1.6 var(--mono); color: var(--ink); padding-top: 6px; overflow-wrap: anywhere; word-break: break-all; user-select: all; }
+.cmd button { flex: none; background: var(--surface); }
+code.inline { font: 13px var(--mono); background: var(--sunk); padding: 2px 6px; border-radius: 6px; color: var(--ink); overflow-wrap: anywhere; }
+.os-note { font-size: 14px; color: var(--muted); }
+.os-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: auto; padding-top: 4px; }
+.more { font-size: 14px; color: var(--ink-2); text-underline-offset: 3px; }
+@media (max-width: 860px) { .os { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .os-card { padding: 20px; } }
+
 footer { border-top: 1px solid var(--line); padding-block: 40px 56px; font-size: 14px; color: var(--muted); }
 footer .wrap { display: grid; gap: 20px; }
 .dl { display: flex; flex-wrap: wrap; gap: 8px 20px; }
@@ -216,6 +236,7 @@ footer .wrap { display: grid; gap: 20px; }
       <a href="#features">기능</a>
       <a href="#why">장점</a>
       <a href="#join">참여 방법</a>
+      <a href="#install">다른 기기 설치</a>
       <a href="#faq">자주 묻는 질문</a>
     </nav>
     <a class="btn btn-primary btn-sm" href="#join">테스터 참여하기</a>
@@ -498,6 +519,101 @@ footer .wrap { display: grid; gap: 20px; }
     </div>
   </section>
 
+  <section class="block" id="install">
+    <div class="wrap">
+      <div class="head">
+        <h2>다른 기기에도 설치하세요</h2>
+        <p>Mac, Windows, Linux, Android 앱은 같은 기능을 쓰고 서로 섞어 쓸 수 있습니다. 마우스와 키보드를 넘길 기기마다 flockswitch를 설치하고, 로지텍 장치는 기기마다 같은 Easy-Switch 채널 번호에 페어링해 두세요. 모두 무료이고, 설치한 뒤에는 앱이 새 버전을 알아서 받습니다.</p>
+      </div>
+      <div class="os">
+        <article class="os-card">
+          <div class="os-head">
+            <h3>Mac</h3>
+            <span class="tag">Apple Silicon</span>
+          </div>
+          <div class="way-row">
+            <p class="way-name"><span class="dot" aria-hidden="true"></span>Homebrew로 설치 (추천)</p>
+            <p>터미널에 아래 한 줄을 붙여 넣으면 응용 프로그램 폴더에 설치되고 바로 실행됩니다. 보안 확인 창도 뜨지 않아요.</p>
+            <div class="cmd">
+              <code id="cmd-mac">brew install --cask wwhalefe/tap/flockswitch</code>
+              <button class="btn btn-quiet btn-sm" type="button" data-copy="cmd-mac" data-done="명령을 복사했어요">복사</button>
+            </div>
+          </div>
+          <div class="way-row">
+            <p class="way-name">직접 내려받기</p>
+            <p><code class="inline">flockswitch-macos-arm64-…zip</code>을 풀어 응용 프로그램 폴더로 옮깁니다. 처음 한 번은 앱을 <b>우클릭 → 열기</b>로 여세요.</p>
+          </div>
+          <div class="os-actions">
+            <a class="btn btn-quiet btn-sm" href="https://github.com/WWhaleFe/flockswitch-mac/releases/latest" target="_blank" rel="noopener">GitHub에서 받기</a>
+            <a class="more" href="https://github.com/WWhaleFe/flockswitch-mac#readme" target="_blank" rel="noopener">설명서</a>
+          </div>
+        </article>
+
+        <article class="os-card">
+          <div class="os-head">
+            <h3>Windows</h3>
+            <span class="tag">Windows 10 · 11</span>
+          </div>
+          <div class="way-row">
+            <p class="way-name"><span class="dot" aria-hidden="true"></span>Microsoft Store에서 설치 (추천)</p>
+            <p>스토어 페이지에서 <b>받기</b>를 누르면 됩니다. 업데이트도 Microsoft Store가 해 줍니다.</p>
+          </div>
+          <div class="way-row">
+            <p class="way-name">직접 내려받기</p>
+            <p><code class="inline">flockswitch-setup-….exe</code>(설치형, 관리자 권한 필요 없음) 또는 포터블 zip을 받습니다. 파란 "Windows의 PC 보호" 창이 뜨면 <b>추가 정보 → 실행</b>을 누르세요.</p>
+          </div>
+          <div class="os-actions">
+            <a class="btn btn-primary btn-sm" href="https://apps.microsoft.com/detail/9NN9ZLHLGSKN" target="_blank" rel="noopener">Microsoft Store 열기</a>
+            <a class="btn btn-quiet btn-sm" href="https://github.com/WWhaleFe/flockswitch-windows/releases/latest" target="_blank" rel="noopener">GitHub에서 받기</a>
+          </div>
+        </article>
+
+        <article class="os-card">
+          <div class="os-head">
+            <h3>Linux</h3>
+            <span class="tag">베타 · x86_64 · arm64</span>
+          </div>
+          <div class="way-row">
+            <p class="way-name"><span class="dot" aria-hidden="true"></span>명령 한 줄로 설치 (추천)</p>
+            <p>내 계정으로 실행하세요(sudo 없이). 체크섬을 확인한 뒤 설치하고, 필요한 권한 설정을 한 번 묻습니다.</p>
+            <div class="cmd">
+              <code id="cmd-linux">curl -fsSL https://github.com/WWhaleFe/flockswitch-linux/releases/latest/download/get.sh | sh</code>
+              <button class="btn btn-quiet btn-sm" type="button" data-copy="cmd-linux" data-done="명령을 복사했어요">복사</button>
+            </div>
+          </div>
+          <div class="way-row">
+            <p class="way-name">Homebrew 또는 직접 내려받기</p>
+            <p><code class="inline">brew install --formula wwhalefe/tap/flockswitch &amp;&amp; flockswitch setup</code>, 또는 tar.gz를 받아 <code class="inline">./install.sh</code>를 실행합니다.</p>
+          </div>
+          <p class="os-note">Ubuntu 22.04, Debian 12, Fedora 36 이상. Ubuntu 26.04 GNOME(Wayland)에서 확인했어요.</p>
+          <div class="os-actions">
+            <a class="btn btn-quiet btn-sm" href="https://github.com/WWhaleFe/flockswitch-linux/releases/latest" target="_blank" rel="noopener">GitHub에서 받기</a>
+            <a class="more" href="https://github.com/WWhaleFe/flockswitch-linux#readme" target="_blank" rel="noopener">설명서</a>
+          </div>
+        </article>
+
+        <article class="os-card">
+          <div class="os-head">
+            <h3>Android</h3>
+            <span class="tag">Android 8.0 이상</span>
+          </div>
+          <div class="way-row">
+            <p class="way-name"><span class="dot" aria-hidden="true"></span>Google Play (비공개 테스트 중)</p>
+            <p>정식 출시 전이라 지금은 테스터로 참여해야 Play 스토어에서 받을 수 있어요. 위의 참여 방법을 따라 주세요.</p>
+          </div>
+          <div class="way-row">
+            <p class="way-name">GitHub에서 APK 받기</p>
+            <p>휴대전화나 태블릿에서 <code class="inline">flockswitch-android-….apk</code>를 받아 엽니다. 처음에는 브라우저에서 앱을 설치하도록 허용하라고 안드로이드가 물어요.</p>
+          </div>
+          <div class="os-actions">
+            <a class="btn btn-primary btn-sm" href="#join">테스터 참여 방법</a>
+            <a class="btn btn-quiet btn-sm" href="https://github.com/WWhaleFe/flockswitch-android/releases/latest" target="_blank" rel="noopener">GitHub에서 받기</a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
   <section class="block" id="faq">
     <div class="wrap">
       <div class="head">
@@ -506,7 +622,7 @@ footer .wrap { display: grid; gap: 20px; }
       <div class="faq">
         <details>
           <summary>아이폰으로도 참여할 수 있나요?<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-          <p>아니요. 이번 테스트는 Google Play에서만 진행돼 안드로이드 기기가 필요합니다. 컴퓨터용 Mac·Windows·Linux 앱은 아래 링크에서 누구나 받을 수 있어요.</p>
+          <p>아니요. 이번 테스트는 Google Play에서만 진행돼 안드로이드 기기가 필요합니다. 컴퓨터용 Mac·Windows·Linux 앱은 <a href="#install">다른 기기 설치</a>에서 누구나 받을 수 있어요.</p>
         </details>
         <details>
           <summary>로지텍 마우스가 없어도 되나요?<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
@@ -545,9 +661,10 @@ footer .wrap { display: grid; gap: 20px; }
       <button class="btn btn-quiet btn-sm" type="button" data-copy="mail2">주소 복사</button>
     </div>
     <div class="dl">
-      <span>컴퓨터용 내려받기</span>
+      <span>내려받기</span>
       <a href="https://github.com/WWhaleFe/flockswitch-mac/releases/latest" target="_blank" rel="noopener">Mac</a>
       <a href="https://github.com/WWhaleFe/flockswitch-windows/releases/latest" target="_blank" rel="noopener">Windows</a>
+      <a href="https://apps.microsoft.com/detail/9NN9ZLHLGSKN" target="_blank" rel="noopener">Windows (Microsoft Store)</a>
       <a href="https://github.com/WWhaleFe/flockswitch-linux/releases/latest" target="_blank" rel="noopener">Linux</a>
       <a href="https://github.com/WWhaleFe/flockswitch-android/releases/latest" target="_blank" rel="noopener">Android (GitHub)</a>
     </div>
@@ -610,8 +727,8 @@ footer .wrap { display: grid; gap: 20px; }
       const value = el.textContent.trim();
       const select = () => { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(value).then(() => say("주소를 복사했어요"), () => { select(); say("주소를 선택했어요. 길게 눌러 복사하세요"); });
-      } else { select(); say("주소를 선택했어요. 길게 눌러 복사하세요"); }
+        navigator.clipboard.writeText(value).then(() => say(b.dataset.done || "주소를 복사했어요"), () => { select(); say("선택했어요. 길게 눌러 복사하세요"); });
+      } else { select(); say("선택했어요. 길게 눌러 복사하세요"); }
     });
   });
 
