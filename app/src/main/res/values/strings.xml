@@ -348,8 +348,8 @@
     <string name="hangul_lang1">Han/Eng key</string>
     <string name="hangul_right_alt">Right Alt</string>
     <string name="net_clipboard">Clipboard</string>
-    <string name="net_clipboard_receive">Receive the clipboard</string>
-    <string name="net_clipboard_help">Text and images copied on the computer can be pasted on this device. Files are not received</string>
+    <string name="net_clipboard_receive">Share clipboard</string>
+    <string name="net_clipboard_help">Share text, images and files with the computer. Received files are saved to Download/flockswitch.</string>
     <string name="net_accessibility_need">The accessibility service is needed to reproduce input</string>
     <string name="net_notice_title">Receive input from your computers</string>
     <string name="net_notice_text">A paired computer can control this device and replace its clipboard text and images. Pair only computers you trust and compare the code on both screens. Input may be limited by Android or the app in use. Do you agree to enable receiving?</string>
@@ -374,4 +374,16 @@
     <string name="net_kbd_mods">Modifier keys and shortcuts: the tables above map them. On Android 13+, Ctrl+C, V, X and A copy, paste, cut and select all; other shortcuts depend on the app. Mac Command+arrow shortcuts are turned into Home, End and Ctrl+arrow.</string>
     <string name="net_kbd_cannot">Not carried to Android: the Hanja key, media and brightness keys. Screenshot shortcuts arrive as Print Screen, which Android does not act on.</string>
     <string name="notification_mode">%1$s · %2$s</string>
+    <string name="net_pointer_speed">Pointer speed from computers</string>
+    <string name="net_pointer_speed_help">How fast a computer\'s mouse moves the pointer here. Pick what suits this screen.</string>
+    <string name="net_files_received">%1$d file(s) saved to Download/flockswitch</string>
+    <string name="net_share_to_computer">Send to computer (flockswitch)</string>
+    <string name="net_send_clipboard">Send clipboard</string>
+    <string name="net_send_done">Sent to the connected computer</string>
+    <string name="net_send_pending">No computer connected. Will send when connected</string>
+    <string name="net_send_limit">Up to 100 files and 1 GB can be sent at once. Only files within the limit were copied.</string>
+    <string name="net_send_failed">Could not prepare the files to send</string>
+    <string name="net_auto_send_clipboard">Send clipboard when the pointer leaves</string>
+    <string name="net_auto_send_clipboard_help">Sends what you copied here when the pointer goes back to the computer. Android only lets a visible app read the clipboard, so a see-through screen opens for a moment.</string>
+    <string name="net_share_hint">You can also send text and files from an app’s Share menu.</string>
 </resources>

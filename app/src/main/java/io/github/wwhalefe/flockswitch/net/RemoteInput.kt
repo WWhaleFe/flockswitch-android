@@ -20,6 +20,8 @@ import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
+import io.github.wwhalefe.flockswitch.ClipboardSendActivity
+import io.github.wwhalefe.flockswitch.Log
 import io.github.wwhalefe.flockswitch.R
 import io.github.wwhalefe.flockswitch.shared
 import org.json.JSONObject
@@ -98,6 +100,7 @@ class RemoteInput(private val service: AccessibilityService) {
     private val wake = Runnable { run(planner.tick(SystemClock.uptimeMillis())) }
     /** The Korean/English toggle's Space is eaten on both edges. */
     private var swallowSpace = false
+    private val clipboardGate = ReconnectGate(2000)
     /** The accessibility input connection the composition belongs to (API 33+; kept as Any so older Androids never load the class). */
     private var connection: Any? = null
     /** The field the composition belongs to: the current input's EditorInfo, one object per
@@ -120,7 +123,19 @@ class RemoteInput(private val service: AccessibilityService) {
     fun action(a: JSONObject) {
         if (a.has("cursor")) {
             val c = a.getJSONObject("cursor")
-            if (!c.optBoolean("visible", true)) { reset(); return }
+            if (!c.optBoolean("visible", true)) {
+                val leaving = shown
+                reset()
+                val config = service.shared.config.value.network
+                if (leaving && config.on && config.auto_send_clipboard && config.share_clipboard && clipboardGate.allow(SystemClock.uptimeMillis())) {
+                    runCatching {
+                        service.startActivity(android.content.Intent(service, ClipboardSendActivity::class.java)
+                            .putExtra("auto", true)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION))
+                    }.onFailure { Log.w("clipboard auto send: ${it.message}") }
+                }
+                return
+            }
             x = c.optDouble("x", x.toDouble()).toFloat(); y = c.optDouble("y", y.toDouble()).toFloat()
             params.x = x.toInt(); params.y = y.toInt()
             if (!shown) { windows.addView(cursor, params); shown = true } else windows.updateViewLayout(cursor, params)

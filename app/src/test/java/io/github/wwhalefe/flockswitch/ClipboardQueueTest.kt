@@ -38,12 +38,13 @@ class ClipboardQueueTest {
         val applied = mutableListOf<String>()
         queue.text { applied.add("first text") }
         queue.image { { applied.add("image") } }
+        queue.files { { applied.add("files") } }
         queue.text { applied.add("last text") }
         assertTrue(applied.isEmpty())
         worker.drain()
         assertTrue(applied.isEmpty())
         main.drain()
-        assertEquals(listOf("first text", "image", "last text"), applied)
+        assertEquals(listOf("first text", "image", "files", "last text"), applied)
     }
 
     @Test

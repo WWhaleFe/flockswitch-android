@@ -18,7 +18,9 @@ data class NetworkConfig(
     val notice_accepted: Boolean = false,
     val swap_cmd_ctrl: Boolean = true, val lang1_on_mac: String = "capslock",
     val cross_delay_ms: Long = 0,
-    /** Put text copied on the master on this device's clipboard (Android receives only). */
+    val pointer_speed: Int = 100,
+    val auto_send_clipboard: Boolean = true,
+    /** Share text, images and files with the computer. */
     val share_clipboard: Boolean = true,
     /** The one-time default-key migration netcore ran (`NetConfig::apply_hangul_defaults`);
      *  the service hands the number back and the app saves it. */
@@ -44,6 +46,7 @@ data class NetworkConfig(
         if (name.isBlank()) copy(name = deviceName) else this)
     fun problems(): List<String> = buildList {
         if (!validPort(port)) add("network: port must be 1024 to 65535, not 5353, 47851 or 47852")
+        if (pointer_speed !in 25..400) add("network: pointer speed must be 25 to 400")
         if (cross_delay_ms !in 0..60000) add("network: invalid cross delay")
         if (lang1_on_mac !in listOf("capslock", "off")) add("network: invalid language key option")
         if (right_button !in listOf(RIGHT_BACK, RIGHT_LONG_PRESS)) add("network: invalid right button option")

@@ -9,7 +9,7 @@ use std::{
     collections::VecDeque,
     ptr::null_mut,
     sync::{
-        atomic::{AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
         Arc, Condvar, Mutex, OnceLock,
     },
     time::{Duration, Instant},
@@ -60,10 +60,43 @@ impl Model {
 struct Android {
     model: Mutex<Model>,
     ready: Mutex<(bool, String)>,
-    /// App files directory: received files land under it (and are dropped again).
+    /// App files directory: received files land under it until Kotlin stores them.
     dir: Mutex<String>,
     /// App cache folder for received images, handed to the Kotlin side one by one.
     stage: Mutex<String>,
+    outgoing: Mutex<Value>,
+    outgoing_blocked: AtomicBool,
+}
+impl Android {
+    fn offer(&self, text: &str) -> bool {
+        let Ok(value) = serde_json::from_str::<Value>(text) else {
+            return false;
+        };
+        let Some(object) = value.as_object() else {
+            return false;
+        };
+        if object.len() != 1 {
+            return false;
+        }
+        let valid = object.get("text").is_some_and(Value::is_string)
+            || object
+                .get("image")
+                .and_then(Value::as_str)
+                .is_some_and(|p| std::path::Path::new(p).is_absolute())
+            || object
+                .get("files")
+                .and_then(Value::as_array)
+                .is_some_and(|files| {
+                    files.iter().all(|p| {
+                        p.as_str()
+                            .is_some_and(|p| std::path::Path::new(p).is_absolute())
+                    })
+                });
+        if valid {
+            *self.outgoing.lock().unwrap() = value;
+        }
+        valid
+    }
 }
 struct Runtime {
     service: Option<Service>,
@@ -157,11 +190,55 @@ impl Platform for Android {
             push(json!({"clipboard": {"image": path}}));
         }
     }
-    /// Android has no place to put copied files (the screen says they are not received),
-    /// so what netcore saved is removed again instead of piling up in internal storage.
     fn set_clipboard_files(&self, files: &[std::path::PathBuf]) {
-        let base = self.dir.lock().unwrap().clone();
-        remove_received(&base, files);
+        push(json!({"clipboard": {"files": files}}));
+    }
+    fn clipboard_text(&self) -> Option<String> {
+        if self.outgoing_blocked.load(Ordering::Relaxed) {
+            return None;
+        }
+        self.outgoing
+            .lock()
+            .unwrap()
+            .get("text")?
+            .as_str()
+            .map(str::to_owned)
+    }
+    fn clipboard_files(&self) -> Vec<std::path::PathBuf> {
+        if self.outgoing_blocked.load(Ordering::Relaxed) {
+            return Vec::new();
+        }
+        self.outgoing
+            .lock()
+            .unwrap()
+            .get("files")
+            .and_then(Value::as_array)
+            .map(|files| {
+                files
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(Into::into)
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+    fn clipboard_image_png(&self) -> Option<Vec<u8>> {
+        use std::io::Read;
+        if self.outgoing_blocked.load(Ordering::Relaxed) {
+            return None;
+        }
+        let outgoing = self.outgoing.lock().unwrap();
+        let path = outgoing.get("image")?.as_str()?;
+        let file = std::fs::File::open(path).ok()?;
+        let mut bytes = Vec::new();
+        file.take((MAX_IMAGE_BYTES + 1) as u64)
+            .read_to_end(&mut bytes)
+            .ok()?;
+        if bytes.is_empty() || bytes.len() > MAX_IMAGE_BYTES {
+            None
+        } else {
+            Some(bytes)
+        }
     }
     fn ready(&self) -> Result<(), String> {
         let r = self.ready.lock().unwrap();
@@ -214,25 +291,9 @@ fn clear_stage(dir: &str) {
 }
 /// Where netcore saves received files when the platform names no folder.
 fn received_root(base: &str) -> std::path::PathBuf {
-    std::path::Path::new(base).join("flockswitch").join("received")
-}
-/// Deletes received files (only inside the received folder) or, with none named, the
-/// whole folder; also the single staged image the first version kept in the base folder.
-fn remove_received(base: &str, files: &[std::path::PathBuf]) {
-    if base.is_empty() {
-        return;
-    }
-    let root = received_root(base);
-    for f in files {
-        if !f.starts_with(&root) || f == &root {
-            continue;
-        }
-        if f.is_dir() {
-            let _ = std::fs::remove_dir_all(f);
-        } else {
-            let _ = std::fs::remove_file(f);
-        }
-    }
+    std::path::Path::new(base)
+        .join("flockswitch")
+        .join("received")
 }
 fn clear_received(base: &str) {
     if base.is_empty() {
@@ -249,7 +310,7 @@ fn java(env: &JNIEnv, s: Option<String>) -> jstring {
         .map(|s| s.into_raw())
         .unwrap_or(null_mut())
 }
-// Both JNI entry points use the same receive-only config boundary.
+// Both JNI entry points use the same sub-only config boundary.
 #[cfg(test)]
 fn android_config(text: &str, base: &str) -> serde_json::Result<NetConfig> {
     android_config_migrating(text, base).map(|(c, _)| c)
@@ -319,6 +380,9 @@ pub extern "system" fn Java_io_github_wwhalefe_flockswitch_net_NetBridge_start(
         *r.platform.dir.lock().unwrap() = base.clone();
         *r.platform.stage.lock().unwrap() = stage;
         r.base = base;
+        r.platform
+            .outgoing_blocked
+            .store(!c.receive_clipboard, Ordering::Relaxed);
         r.service = Some(Service::start(c, r.platform.clone(), android_hooks())?);
         Ok(())
     })();
@@ -380,6 +444,9 @@ pub extern "system" fn Java_io_github_wwhalefe_flockswitch_net_NetBridge_updateC
     let r = runtime().lock().unwrap();
     if let (Ok((c, migrated)), Some(s)) = (android_config_migrating(&text, &r.base), &r.service) {
         announce_migration(&c, migrated);
+        r.platform
+            .outgoing_blocked
+            .store(!c.receive_clipboard, Ordering::Relaxed);
         let _ = s.update_config(c);
     }
 }
@@ -404,6 +471,21 @@ pub extern "system" fn Java_io_github_wwhalefe_flockswitch_net_NetBridge_reconne
     let r = runtime().lock().unwrap();
     if let Some(s) = &r.service {
         let _ = s.reconnect();
+    }
+}
+/// Replaces the app's offered clipboard, even while the service is stopped.
+#[no_mangle]
+pub extern "system" fn Java_io_github_wwhalefe_flockswitch_net_NetBridge_offerClipboard(
+    mut env: JNIEnv,
+    _: JObject,
+    c: JString,
+) {
+    let text = string(&mut env, c);
+    let r = runtime().lock().unwrap();
+    if r.platform.offer(&text) {
+        if let Some(s) = &r.service {
+            let _ = s.offer_clipboard();
+        }
     }
 }
 /// Sends edited key rules (a JSON object "<src>><dst>" -> rules) to the master.
@@ -448,6 +530,36 @@ pub extern "system" fn Java_io_github_wwhalefe_flockswitch_net_NetBridge_nextAct
 mod tests {
     use super::*;
     static GLOBAL_ACTIONS: Mutex<()> = Mutex::new(());
+
+    #[test]
+    fn offered_clipboard_replaces_previous_content_and_ignores_invalid_json() {
+        let p = Android::default();
+        assert!(p.offer(r#"{"text":"hello"}"#));
+        assert_eq!(p.clipboard_text().as_deref(), Some("hello"));
+        assert!(p.clipboard_files().is_empty());
+        for invalid in [
+            "bad",
+            "[]",
+            r#"{"files":[1]}"#,
+            r#"{"image":"relative"}"#,
+            r#"{"text":"a","files":[]}"#,
+        ] {
+            assert!(!p.offer(invalid));
+            assert_eq!(p.clipboard_text().as_deref(), Some("hello"));
+        }
+        assert!(p.offer(r#"{"files":["/tmp/a","/tmp/b"]}"#));
+        assert_eq!(
+            p.clipboard_files(),
+            vec![std::path::PathBuf::from("/tmp/a"), "/tmp/b".into()]
+        );
+        assert_eq!(p.clipboard_text(), None);
+        p.outgoing_blocked.store(true, Ordering::Relaxed);
+        assert!(p.clipboard_files().is_empty());
+        assert!(p.offer(r#"{"text":"retained"}"#));
+        assert_eq!(p.clipboard_text(), None);
+        p.outgoing_blocked.store(false, Ordering::Relaxed);
+        assert_eq!(p.clipboard_text().as_deref(), Some("retained"));
+    }
 
     #[test]
     fn return_warp_hides_cursor_even_when_status_misses_the_session() {
@@ -638,9 +750,16 @@ mod tests {
         announce_migration(&c, migrated);
         assert_eq!(c.hangul_defaults, flock_net::HANGUL_DEFAULTS);
         let action: Value = serde_json::from_str(&queue().next(Duration::ZERO).unwrap()).unwrap();
-        assert_eq!(action, json!({"hangul_defaults": flock_net::HANGUL_DEFAULTS}));
+        assert_eq!(
+            action,
+            json!({"hangul_defaults": flock_net::HANGUL_DEFAULTS})
+        );
         // Saved by the app, it is not announced again.
-        let (again, migrated) = android_config_migrating(&format!(r#"{{"hangul_defaults":{}}}"#, flock_net::HANGUL_DEFAULTS), "/tmp/android").unwrap();
+        let (again, migrated) = android_config_migrating(
+            &format!(r#"{{"hangul_defaults":{}}}"#, flock_net::HANGUL_DEFAULTS),
+            "/tmp/android",
+        )
+        .unwrap();
         announce_migration(&again, migrated);
         assert!(!migrated);
         assert_eq!(again.hangul_defaults, flock_net::HANGUL_DEFAULTS);
@@ -651,7 +770,11 @@ mod tests {
     fn paused_peer_change_reaches_the_app() {
         let _guard = GLOBAL_ACTIONS.lock().unwrap();
         queue().reset(None);
-        let p = flock_net::PeerConfig { id: "master".into(), paused: true, ..Default::default() };
+        let p = flock_net::PeerConfig {
+            id: "master".into(),
+            paused: true,
+            ..Default::default()
+        };
         (android_hooks().on_peer_changed)(p);
         let action: Value = serde_json::from_str(&queue().next(Duration::ZERO).unwrap()).unwrap();
         assert_eq!(action["peer_changed"]["paused"], true);
@@ -659,7 +782,14 @@ mod tests {
 
     #[test]
     fn reports_its_single_display() {
-        let platform = Android { model: Mutex::new(Model { w: 1080, h: 2400, ..Default::default() }), ..Default::default() };
+        let platform = Android {
+            model: Mutex::new(Model {
+                w: 1080,
+                h: 2400,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
         assert_eq!(platform.displays(), vec![Rect::new(0., 0., 1080., 2400.)]);
     }
 
@@ -727,28 +857,53 @@ mod tests {
         assert!(on.receive_clipboard && on.receives_clipboard());
         // A master that shares nothing still wins over the local switch.
         let mut c = on;
-        flock_net::MasterSettings { share_clipboard: false, ..Default::default() }.apply_to(&mut c);
+        flock_net::MasterSettings {
+            share_clipboard: false,
+            ..Default::default()
+        }
+        .apply_to(&mut c);
         assert!(c.receive_clipboard && !c.receives_clipboard());
     }
 
     #[test]
-    fn received_files_are_removed_but_only_inside_the_received_folder() {
+    fn received_files_are_handed_to_the_app_and_stop_cleans_only_staging() {
+        let _guard = GLOBAL_ACTIONS.lock().unwrap();
+        queue().reset(None);
         let base = std::env::temp_dir().join(format!("flockswitch-recv-{}", std::process::id()));
-        let b = base.to_str().unwrap();
-        let root = received_root(b);
-        std::fs::create_dir_all(root.join("folder")).unwrap();
-        std::fs::write(root.join("a.txt"), b"a").unwrap();
-        std::fs::write(root.join("folder").join("b.txt"), b"b").unwrap();
+        let root = received_root(base.to_str().unwrap());
+        std::fs::create_dir_all(&root).unwrap();
+        let file = root.join("a.txt");
+        std::fs::write(&file, b"a").unwrap();
         let outside = base.join("outside.txt");
         std::fs::write(&outside, b"x").unwrap();
-        remove_received(b, &[root.join("a.txt"), root.join("folder"), outside.clone()]);
-        assert!(!root.join("a.txt").exists());
-        assert!(!root.join("folder").exists());
+        Android::default().set_clipboard_files(std::slice::from_ref(&file));
+        let event = queue().next(Duration::ZERO).unwrap();
+        assert_eq!(
+            serde_json::from_str::<Value>(&event).unwrap(),
+            json!({"clipboard":{"files":[file]}})
+        );
+        assert!(file.exists());
+        clear_received(base.to_str().unwrap());
+        assert!(!file.exists());
         assert!(outside.exists());
-        std::fs::write(root.join("c.txt"), b"c").unwrap();
-        clear_received(b);
-        assert!(!root.exists());
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn offered_image_reads_a_file_with_a_bounded_size() {
+        let path =
+            std::env::temp_dir().join(format!("flockswitch-offer-{}.png", std::process::id()));
+        let p = Android::default();
+        std::fs::write(&path, b"png").unwrap();
+        assert!(p.offer(&json!({"image":path}).to_string()));
+        assert_eq!(p.clipboard_image_png(), Some(b"png".to_vec()));
+        std::fs::File::create(&path)
+            .unwrap()
+            .set_len((MAX_IMAGE_BYTES + 1) as u64)
+            .unwrap();
+        assert_eq!(p.clipboard_image_png(), None);
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(p.clipboard_image_png(), None);
     }
 
     #[test]
