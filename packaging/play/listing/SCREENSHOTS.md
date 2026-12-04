@@ -1,4 +1,49 @@
-# 스크린샷 계획 (Google Play, 0.9.0)
+# 스크린샷 계획 (Google Play)
+
+## 2.5.1 세트 (2026-11-30, 지금 올라가 있는 것)
+
+Z Flip4(SM-F721N)에 2.5.1 Play 빌드(vc 21)를 설치하고 adb로 찍은 화면에, 위쪽 설명 문구와 둥근 테두리를 얹어 1080×1920(9:16)으로 합성했습니다. 한국어 목록에는 `phone/ko-KR/`, 영어 목록에는 `phone/en-US/`를 이 순서대로 올렸습니다. 영어 세트는 앱 언어만 바꿔 찍었습니다(`cmd locale set-app-locales … --locales en-US`).
+
+| 순서 | 파일 | 화면 | 문구 (ko / en) |
+|---|---|---|---|
+| 1 | `01-network.png` | 네트워크 탭 위쪽 (받기 켬, 마스터 연결됨) | 내 컴퓨터의 마우스·키보드로 이 휴대전화를 씁니다 / Use this phone with your computer's mouse and keyboard |
+| 2 | `02-touch.png` | 근처 컴퓨터, 마우스를 터치로 | 클릭은 탭, 휠은 스크롤, 뒤로 가기와 홈까지 / Clicks tap, the wheel scrolls, plus Back and Home |
+| 3 | `03-keys.png` | OS 전환 시 (키보드) | Mac·Windows·Linux 키 그대로, 한/영 전환과 한글 입력 / Mac, Windows and Linux keys work as you expect |
+| 4 | `04-buttons.png` | 로지텍 탭 버튼 (휠 모드 1, 제스처 위 1·아래 2) | 마우스 버튼 하나로 마우스와 키보드를 함께 전환 / One mouse button moves mouse and keyboard together |
+| 5 | `05-edges.png` | 화면 모서리에서 전환 (왼쪽 1, 오른쪽 2) | 화면 가장자리로 밀면 그쪽 컴퓨터로 넘어갑니다 / Push the pointer to an edge to switch computers |
+| 6 | `06-effects.png` | 효과 탭, 파티클 보텍스 미리 보기 (150%) | 전환을 기다리는 동안 보이는 효과 8가지 / Eight countdown effects while you wait at the edge |
+| 7 | `07-haptics.png` | 진동 설정 창 | 진동 모터가 있는 마우스는 떠날 때·돌아올 때 진동 / Haptic pulses for mice with a motor |
+| 8 | `08-general.png` | 일반 탭 (권한, 자동 시작, 설정 백업) | 권한 상태를 한눈에, 설정은 백업해서 옮기기 / Permissions at a glance, settings you can back up |
+
+- 1번의 짝 맺은 PC 이름은 흐리게 처리했습니다. 문구에는 다른 회사 상표를 넣지 않았습니다.
+- 4·5·6번의 채널과 효과 값은 촬영용이며, 촬영 뒤 기기 설정을 원래대로 돌려놓았습니다.
+- 홈 탭은 마우스가 이 기기에 연결돼 있지 않아 "수신기를 연결하세요"만 보여 넣지 않았습니다.
+- 접근성 심사 영상(2.5.1): `flockswitch/play-upload/review-videos/flockswitch-2.5.1-accessibility-review.mp4`, Drive https://drive.google.com/file/d/1YtP8Mjc79mZijegV0o5MCGpGLLapPVie/view (링크 보기 허용).
+
+## 0.9.0 무렵의 계획 (참고)
+
+## 0.11.0 캡처 (2026-11-20, adb)
+
+Z Flip4(SM-F721N)에 0.11.0 Play 빌드를 설치하고 adb로 찍은 언어별 세트입니다. 한국어 목록에는 `phone/ko-KR/`, 영어 목록에는 `phone/en-US/`를 올립니다.
+
+- 크기: 1080×1920(9:16), 24비트 PNG(투명도 없음). 추천 노출 조건(1080px 이상, 9:16)을 맞춥니다.
+- 만든 방법: 기기 화면 1080×2640을 높이 1920으로 줄이고(786×1920), 양옆 147px는 각 줄의 가장자리 색으로 채웠습니다.
+- 언어: 영어 세트는 기기 언어를 바꾸지 않고 앱 언어만 바꿔 찍었습니다(`cmd locale set-app-locales … --locales en-US`).
+- 상태 표시줄: 데모 모드로 알림 아이콘을 숨겼습니다.
+
+| 순서 | 파일 | 화면 |
+|---|---|---|
+| 1 | `01-home.png` | 홈 탭 (MX Master 4, 이 기기는 채널 3, 지금 전환) |
+| 2 | `02-buttons.png` | 버튼 탭 (휠 모드 전환 → 1, 제스처 위 1·아래 2·왼쪽 1) |
+| 3 | `03-edges.png` | 화면 모서리에서 전환 (왼쪽 1, 오른쪽 2, 0.5초) |
+| 4 | `04-countdown.png` | 전환 대기 효과 미리 보기 (파티클 보텍스) |
+| 5 | `05-devices.png` | 장치 탭 (마스터 마우스, 함께 이동할 키보드) |
+| 6 | `06-haptics.png` | 진동 설정 대화상자 |
+| 8 | `08-general.png` | 일반 탭 (권한, 블루투스 장치, 마우스 찾기, 진동, 백업) |
+
+07(알림 + 빠른 설정)은 다른 앱의 개인 알림이 함께 보여 넣지 않았습니다. 2·3번 화면의 채널 값은 촬영용이며, 기기 설정은 촬영 뒤 원래대로 돌려놓았습니다.
+
+심사용 영상(접근성 API, 포그라운드 서비스)은 저장소 밖 `flockswitch/play-upload/review-videos/`에 있습니다.
 
 ## 실제로 올릴 파일 (2026-11-10 결정)
 

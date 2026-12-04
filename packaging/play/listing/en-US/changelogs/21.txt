@@ -1,0 +1,4 @@
+2.5.1 - a big update
+• Network tab: pair your own computer running flockswitch 2.x and use this device with its mouse and keyboard. Push the pointer off the screen edge to come here; taps, drags, scrolling, Back/Home, Korean input and received text and images are supported.
+• Tabs are now Home, Network, Logitech, Effects and General.
+• Korean typed from another computer composes correctly again.
