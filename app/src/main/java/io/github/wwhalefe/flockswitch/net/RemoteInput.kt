@@ -120,7 +120,19 @@ class RemoteInput(private val service: AccessibilityService) {
     }
     private val typer = HangulTyper { if (Build.VERSION.SDK_INT >= 33) (if (connection != null) modernTarget else null) else legacyTarget }
 
+    init { reportInputMode() }
+
+    private fun reportInputMode() {
+        val korean = typer.korean
+        service.shared.setStatus { it.copy(hangul = korean) }
+        if (NetBridge.available) NetBridge.post { NetBridge.setInputMode(korean) }
+    }
+
     fun action(a: JSONObject) {
+        if (a.has("input_mode")) {
+            setKorean(a.getBoolean("input_mode"))
+            return
+        }
         if (a.has("cursor")) {
             val c = a.getJSONObject("cursor")
             if (!c.optBoolean("visible", true)) {
@@ -310,13 +322,15 @@ class RemoteInput(private val service: AccessibilityService) {
         if (info !== field) { typer.abandon(); modernTarget.forget(); field = info }
         connection = input
     }
-    private fun toggleKorean() {
+    private fun toggleKorean() = setKorean(!typer.korean)
+
+    private fun setKorean(korean: Boolean) {
         if (Build.VERSION.SDK_INT >= 33) {
             val input = service.inputMethod?.currentInputConnection
             follow(input, input?.let { service.inputMethod?.currentInputEditorInfo })
         }
-        val korean = typer.toggle()
-        service.shared.setStatus { it.copy(hangul = korean) }
+        typer.korean = korean
+        reportInputMode()
     }
     /** Korean mode, a key goes down. True when the typer took it (a letter, or Backspace that
      *  edited the composition); any other key first makes the composition final. */
@@ -404,6 +418,7 @@ class RemoteInput(private val service: AccessibilityService) {
         sentKeys.clear(); modifiers.clear(); capsLock = false; swallowSpace = false
         if (shown) windows.removeView(cursor)
         shown = false
+        reportInputMode()
     }
 }
 

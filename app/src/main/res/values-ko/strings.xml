@@ -390,4 +390,16 @@
     <string name="net_auto_send_clipboard">돌아갈 때 클립보드 보내기</string>
     <string name="net_auto_send_clipboard_help">커서가 컴퓨터로 돌아갈 때 이 기기에서 복사한 내용을 보냅니다. 안드로이드는 앱이 화면에 있어야 클립보드를 읽을 수 있어, 잠깐 투명 화면을 띄웠다 닫습니다.</string>
     <string name="net_share_hint">앱의 공유 메뉴에서도 글과 파일을 컴퓨터로 보낼 수 있습니다.</string>
+    <string name="net_sharing_permission">이미지·파일 허용</string>
+    <string name="net_images">이미지</string>
+    <string name="net_files">파일</string>
+    <string name="net_sharing_allowed">허용됨</string>
+    <string name="net_sharing_not_allowed">허용 안 됨</string>
+    <string name="net_sharing_allow">허용</string>
+    <string name="net_sharing_revoke">철회</string>
+    <string name="net_sharing_blocked">기관에서 막았습니다</string>
+    <string name="net_sharing_note">이 기기에만 적용됩니다. 허용하려면 화면 잠금 확인이 필요합니다.</string>
+    <string name="net_sharing_no_lock">화면 잠금이 설정되지 않아 확인 없이 허용됩니다.</string>
+    <string name="net_sharing_master_note">보내는 컴퓨터의 클립보드 설정에서 이미지·파일 공유도 켜야 합니다.</string>
+    <string name="net_sharing_denied">이미지·파일 공유가 허용되지 않았습니다</string>
 </resources>

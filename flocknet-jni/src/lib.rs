@@ -9,7 +9,7 @@ use std::{
     collections::VecDeque,
     ptr::null_mut,
     sync::{
-        atomic::{AtomicBool, AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering},
         Arc, Condvar, Mutex, OnceLock,
     },
     time::{Duration, Instant},
@@ -66,8 +66,13 @@ struct Android {
     stage: Mutex<String>,
     outgoing: Mutex<Value>,
     outgoing_blocked: AtomicBool,
+    input_mode: AtomicU8,
 }
 impl Android {
+    fn report_input_mode(&self, korean: bool) {
+        self.input_mode
+            .store(if korean { 2 } else { 1 }, Ordering::SeqCst);
+    }
     fn offer(&self, text: &str) -> bool {
         let Ok(value) = serde_json::from_str::<Value>(text) else {
             return false;
@@ -160,6 +165,19 @@ fn push(v: Value) {
     queue().push(v);
 }
 impl Platform for Android {
+    fn input_mode(&self) -> Option<bool> {
+        match self.input_mode.load(Ordering::SeqCst) {
+            1 => Some(false),
+            2 => Some(true),
+            _ => None,
+        }
+    }
+    fn set_input_mode(&self, korean: bool) {
+        let mode = if korean { 2 } else { 1 };
+        if self.input_mode.swap(mode, Ordering::SeqCst) != mode {
+            push(json!({"input_mode": korean}));
+        }
+    }
     fn os(&self) -> Os {
         Os::Android
     }
@@ -319,7 +337,13 @@ fn android_config(text: &str, base: &str) -> serde_json::Result<NetConfig> {
 /// the app must save `hangul_defaults`. Android keeps no key rules of its own (the master's
 /// come with its settings): the migration only records the marker.
 fn android_config_migrating(text: &str, base: &str) -> serde_json::Result<(NetConfig, bool)> {
-    let mut c: NetConfig = serde_json::from_str(text)?;
+    let value: Value = serde_json::from_str(text)?;
+    let mut c: NetConfig = serde_json::from_value(value.clone())?;
+    // Only the app supplies owner permission; serde deliberately skips this field.
+    c.policy = flock_net::SharePolicy {
+        files: value["policy"]["files"].as_bool().unwrap_or(false),
+        images: value["policy"]["images"].as_bool().unwrap_or(false),
+    };
     c.role = flock_net::Role::Sub;
     c.config_dir = base.into();
     // The app's switch is this device's own: netcore keeps it apart from the master's
@@ -401,6 +425,18 @@ pub extern "system" fn Java_io_github_wwhalefe_flockswitch_net_NetBridge_stop(
     // The queue was emptied, so images staged for it will never be picked up.
     clear_stage(&r.platform.stage.lock().unwrap());
     clear_received(&r.platform.dir.lock().unwrap());
+}
+#[no_mangle]
+pub extern "system" fn Java_io_github_wwhalefe_flockswitch_net_NetBridge_setInputMode(
+    _: JNIEnv,
+    _: JObject,
+    korean: jboolean,
+) {
+    runtime()
+        .lock()
+        .unwrap()
+        .platform
+        .report_input_mode(korean != 0);
 }
 #[no_mangle]
 pub extern "system" fn Java_io_github_wwhalefe_flockswitch_net_NetBridge_setScreen(
@@ -530,6 +566,38 @@ pub extern "system" fn Java_io_github_wwhalefe_flockswitch_net_NetBridge_nextAct
 mod tests {
     use super::*;
     static GLOBAL_ACTIONS: Mutex<()> = Mutex::new(());
+
+    #[test]
+    fn input_mode_reports_and_pushes_only_changes() {
+        let _guard = GLOBAL_ACTIONS.lock().unwrap();
+        queue().reset(None);
+        let p = Android::default();
+        assert_eq!(p.input_mode(), None);
+        p.report_input_mode(false);
+        assert_eq!(p.input_mode(), Some(false));
+        assert!(queue().next(Duration::ZERO).is_none());
+        p.set_input_mode(false);
+        assert!(queue().next(Duration::ZERO).is_none());
+        p.set_input_mode(true);
+        assert_eq!(p.input_mode(), Some(true));
+        assert_eq!(
+            queue().next(Duration::ZERO).unwrap(),
+            r#"{"input_mode":true}"#
+        );
+        p.set_input_mode(true);
+        assert!(queue().next(Duration::ZERO).is_none());
+        p.report_input_mode(false);
+        assert_eq!(p.input_mode(), Some(false));
+    }
+
+    #[test]
+    fn app_policy_is_explicit_and_denied_by_default() {
+        let c = android_config(r#"{"policy":{"files":true,"images":false}}"#, "").unwrap();
+        assert!(c.policy.files);
+        assert!(!c.policy.images);
+        let c = android_config("{}", "").unwrap();
+        assert!(!c.policy.files && !c.policy.images);
+    }
 
     #[test]
     fn offered_clipboard_replaces_previous_content_and_ignores_invalid_json() {

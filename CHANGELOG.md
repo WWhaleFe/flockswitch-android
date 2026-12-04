@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.8.0 - 2026-12-04
+
+- Korean/English mode follows the computer you come from and is handed back when you return.
+- Images and files are off by default. Allowing them on this device needs the owner's screen lock confirmation (no prompt if no screen lock is set). Organisations can block them. The master must also enable image and file sharing.
+
 ## 2.6.1 - 2026-12-02
 
 - Mouse as touch: **left double-click**, **right click** and **right double-click** each get their own action: Back, Home, long press, Recent apps or nothing (left double-click: a double tap as before, by default). An action can be on one of the three only; one already in use is greyed out on the others.

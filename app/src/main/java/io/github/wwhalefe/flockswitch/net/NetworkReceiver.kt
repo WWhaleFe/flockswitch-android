@@ -43,6 +43,7 @@ class NetworkReceiver(private val context: Context, private val shared: Shared) 
     private var wakeRegistered = false
     private val wake = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_APPLICATION_RESTRICTIONS_CHANGED) sync(shared.config.value.network)
             if (intent.action == Intent.ACTION_USER_PRESENT || intent.action == Intent.ACTION_SCREEN_ON) reconnect()
         }
     }
@@ -54,7 +55,7 @@ class NetworkReceiver(private val context: Context, private val shared: Shared) 
     private fun syncNow(config: NetworkConfig) {
         if (!config.on || !config.notice_accepted) { stopNow(); return }
         if (current != null) {
-            NetBridge.updateConfig(config.toCoreJson(deviceName))
+            NetBridge.updateConfig(config.copy(policy = SharingPermission.effective(context, config.policy)).toCoreJson(deviceName))
             current = config
             shared.keyRuleEdits.wake()
             return
@@ -63,9 +64,10 @@ class NetworkReceiver(private val context: Context, private val shared: Shared) 
             multicast = (context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager)
                 .createMulticastLock("flockswitch-mdns").apply { setReferenceCounted(false); acquire() }
             val dm = screenMetrics(context)
+            NetBridge.setInputMode(shared.status.value.hangul)
             NetBridge.setReady(PointerService.instance != null, context.getString(R.string.net_accessibility))
             val staging = File(context.cacheDir, ClipboardImage.STAGING_SUBDIR).absolutePath
-            val error = NetBridge.start(config.toCoreJson(deviceName), context.filesDir.absolutePath, staging, deviceName, dm.widthPixels, dm.heightPixels)
+            val error = NetBridge.start(config.copy(policy = SharingPermission.effective(context, config.policy)).toCoreJson(deviceName), context.filesDir.absolutePath, staging, deviceName, dm.widthPixels, dm.heightPixels)
             NetBridge.startError = error
             if (error != null) { Log.w("network: $error"); stopNow(); return }
             current = config
@@ -172,16 +174,20 @@ class NetworkReceiver(private val context: Context, private val shared: Shared) 
     private fun setClipboardImage(staged: File) {
         val queue = clipboard
         val flag = active
-        if (!shared.config.value.network.share_clipboard || queue == null || !flag.get()) { staged.delete(); return }
+        if (!shared.config.value.network.share_clipboard || !SharingPermission.effective(context, shared.config.value.network.policy).images || queue == null || !flag.get()) { staged.delete(); return }
         try {
             queue.image {
                 runCatching<(() -> Unit)?> {
-                    if (!flag.get()) { staged.delete(); return@runCatching null }
+                    if (!flag.get() || !shared.config.value.network.share_clipboard ||
+                        !SharingPermission.effective(context, shared.config.value.network.policy).images) {
+                        staged.delete(); return@runCatching null
+                    }
                     val dir = File(context.cacheDir, ClipboardImage.SUBDIR)
                     val file = ClipboardImage.store(staged, dir, System.currentTimeMillis()) ?: return@runCatching null
                     val uri = FileProvider.getUriForFile(context, context.packageName + ".clipimages", file)
                     val apply: () -> Unit = {
-                        if (flag.get()) runCatching {
+                        if (flag.get() && shared.config.value.network.share_clipboard &&
+                            SharingPermission.effective(context, shared.config.value.network.policy).images) runCatching {
                             val clip = ClipData.newUri(context.contentResolver, "flockswitch", uri)
                             context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
                         }.onFailure { Log.w("clipboard image: ${it.message}") }
@@ -194,20 +200,20 @@ class NetworkReceiver(private val context: Context, private val shared: Shared) 
     private fun setClipboardFiles(files: List<File>) {
         val queue = clipboard
         val flag = active
-        if (!shared.config.value.network.share_clipboard || queue == null || !flag.get()) {
+        if ((!shared.config.value.network.share_clipboard || !SharingPermission.effective(context, shared.config.value.network.policy).files) || queue == null || !flag.get()) {
             files.forEach { it.delete() }; return
         }
         try {
             queue.files {
                 try {
                     val uris = files.mapNotNull { file ->
-                        if (!flag.get() || !shared.config.value.network.share_clipboard) { file.delete(); null }
+                        if (!flag.get() || (!shared.config.value.network.share_clipboard || !SharingPermission.effective(context, shared.config.value.network.policy).files)) { file.delete(); null }
                         else runCatching { ClipboardDownloads.store(context, file) }
                             .onFailure { Log.w("clipboard file: ${it.message}") }.getOrNull()
                     }
                     if (uris.isEmpty()) null else {
                         val apply: () -> Unit = {
-                            if (flag.get() && shared.config.value.network.share_clipboard) runCatching {
+                            if (flag.get() && shared.config.value.network.share_clipboard && SharingPermission.effective(context, shared.config.value.network.policy).files) runCatching {
                                 val clip = ClipData.newUri(context.contentResolver, "flockswitch", uris.first())
                                 uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
                                 context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
@@ -230,6 +236,7 @@ class NetworkReceiver(private val context: Context, private val shared: Shared) 
     /** These system events only matter while the native receiver is running. */
     private fun monitorNetwork() {
         context.registerReceiver(wake, IntentFilter().apply {
+            addAction(Intent.ACTION_APPLICATION_RESTRICTIONS_CHANGED)
             addAction(Intent.ACTION_USER_PRESENT)
             addAction(Intent.ACTION_SCREEN_ON)
         })
