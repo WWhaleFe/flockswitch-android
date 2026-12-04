@@ -21,8 +21,8 @@ android {
         minSdk = 26
         // Target 37 requires the ACCESS_LOCAL_NETWORK runtime permission.
         targetSdk = 36
-        versionCode = 23
-        versionName = "2.6.1"
+        versionCode = 24
+        versionName = "2.8.0"
         buildConfigField("boolean", "PLAY_STORE", playStore.toString())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -170,7 +170,11 @@ class HangulTyper(private val target: () -> ComposingTarget?) {
 
     /** Typing Korean now (toggled by the Korean/English key). */
     var korean = false
-        private set
+        set(value) {
+            flush()
+            target()?.forget()
+            field = value
+        }
 
     val composing: Boolean get() = composer.active
 

@@ -13,6 +13,19 @@ import org.junit.Test
 import java.time.LocalDateTime
 
 class NetworkConfigTest {
+    @Test fun ownerPolicyPersistsLocallyButDoesNotTravelWithSettings() {
+        val allowed = NetworkConfig(policy = io.github.wwhalefe.flockswitch.net.SharePolicy(files = true, images = true))
+        val config = Config(network = allowed)
+        assertEquals(allowed.policy, Config.fromJson(config.toJson()).network.policy)
+        assertFalse(NetworkConfig().policy.files)
+        assertFalse(NetworkConfig().policy.images)
+        assertFalse(config.withoutNetworkTrust().network.policy.files)
+        assertFalse(config.keepingTrustOf(Config()).network.policy.images)
+        val core = Config.json.parseToJsonElement(allowed.toCoreJson()).jsonObject.getValue("policy").jsonObject
+        assertTrue(core.getValue("files").jsonPrimitive.boolean)
+        assertTrue(core.getValue("images").jsonPrimitive.boolean)
+    }
+
     @Test fun networkConsentIsExplicitAndPersistsInCoreJson() {
         val old = Config.fromJson("""{"network":{"on":true}}""").network
         assertFalse(old.notice_accepted)
@@ -115,6 +128,19 @@ class NetworkConfigTest {
             assertEquals(listOf(peer), kept.network.peers)
         } finally { dir.deleteRecursively() }
     }
+    @Test fun restoredOwnerPermissionNeedsConfirmationAgainEvenWithNetworkOff() {
+        val dir = java.nio.file.Files.createTempDirectory("flockswitch-policy").toFile()
+        try {
+            val config = Config(network = NetworkConfig(policy = io.github.wwhalefe.flockswitch.net.SharePolicy(true, true)))
+            java.io.File(dir, "config.json").writeText(config.toJson())
+            assertFalse(loadConfig(dir).network.policy.files)
+            assertFalse(loadConfig(dir).network.policy.images)
+            ownerPolicyFile(dir).writeText(Config.json.encodeToString(
+                io.github.wwhalefe.flockswitch.net.SharePolicy.serializer(), config.network.policy))
+            assertEquals(config.network.policy, loadConfig(dir).network.policy)
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun restoringNetworkOnlyConfigNeverEnablesButtons() {
         val dir = java.nio.file.Files.createTempDirectory("flockswitch-network-only").toFile()
         try {

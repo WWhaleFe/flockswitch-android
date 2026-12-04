@@ -30,6 +30,7 @@ object NetBridge {
     external fun start(configJson: String, baseDir: String, stageDir: String, deviceName: String, width: Int, height: Int): String?
     external fun stop()
     external fun updateConfig(configJson: String)
+    external fun setInputMode(korean: Boolean)
     external fun setScreen(width: Int, height: Int)
     external fun setReady(ok: Boolean, reason: String?)
     external fun nextAction(timeoutMs: Int): String?

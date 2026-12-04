@@ -13,6 +13,9 @@ data class NetworkPeer(
 )
 
 @Serializable
+data class SharePolicy(val files: Boolean = false, val images: Boolean = false)
+
+@Serializable
 data class NetworkConfig(
     val on: Boolean = false, val name: String = "", val port: Int = 47160,
     val notice_accepted: Boolean = false,
@@ -22,6 +25,7 @@ data class NetworkConfig(
     val auto_send_clipboard: Boolean = true,
     /** Share text, images and files with the computer. */
     val share_clipboard: Boolean = true,
+    val policy: SharePolicy = SharePolicy(),
     /** The one-time default-key migration netcore ran (`NetConfig::apply_hangul_defaults`);
      *  the service hands the number back and the app saves it. */
     val hangul_defaults: Int = 0,
@@ -41,7 +45,7 @@ data class NetworkConfig(
     /** What may travel to another install (a settings file, a restored backup): the
      *  consent, the switch and the paired computers belong to this install's own identity
      *  key, so a copy starts with all three off and empty. */
-    fun withoutTrust(): NetworkConfig = copy(on = false, notice_accepted = false, peers = emptyList())
+    fun withoutTrust(): NetworkConfig = copy(on = false, notice_accepted = false, peers = emptyList(), policy = SharePolicy())
 
     /** Keep shared actions on the first button in priority order. */
     fun buttonActionsDeduped(): NetworkConfig {

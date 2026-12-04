@@ -477,7 +477,7 @@ data class Config(
      *  network values come from the file. */
     fun keepingTrustOf(current: Config): Config = copy(network = network.copy(
         on = current.network.on, notice_accepted = current.network.notice_accepted, peers = current.network.peers,
-        name = current.network.name, port = current.network.port,
+        name = current.network.name, port = current.network.port, policy = current.network.policy,
     ))
 
     /** Control IDs of the buttons that are switched on. */

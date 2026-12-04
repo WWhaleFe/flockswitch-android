@@ -29,6 +29,21 @@ class HangulTest {
         return f.toString()
     }
 
+    @Test fun settingModeEndsCompositionAndKeepsFinalText() {
+        val f = Field()
+        val t = typer(f)
+        type(t, "rk")
+        t.korean = false
+        assertFalse(t.composing)
+        assertFalse(t.letter('s', false))
+        assertEquals("가", f.toString())
+        t.korean = true
+        type(t, "sk")
+        t.korean = true
+        assertFalse(t.composing)
+        assertEquals("가나", f.toString())
+    }
+
     @Test fun syllablesAreComposed() {
         assertEquals("한글", typed("gksrmf"))
         assertEquals("값", typed("rkqt"))
@@ -211,6 +226,20 @@ class HangulTest {
         assertEquals("안", field.text)
         t.flush()
         assertEquals("안", field.text)
+    }
+
+    @Test fun modeSetWithoutLegacyEditorLeavesThePreviousSyllableFinal() {
+        val field = Legacy()
+        val target = LegacyComposingTarget().also { it.editor = field }
+        val t = HangulTyper { target }
+        t.korean = true
+        type(t, "rk")
+        target.editor = null
+        t.korean = false
+        t.korean = true
+        target.editor = field
+        type(t, "sk")
+        assertEquals("가나", field.text)
     }
 
     @Test fun legacyCompositionIsFinalOnceTheCursorMoved() {

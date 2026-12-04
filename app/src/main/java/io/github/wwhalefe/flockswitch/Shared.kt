@@ -5,6 +5,7 @@
 package io.github.wwhalefe.flockswitch
 
 import io.github.wwhalefe.flockswitch.hidpp.Reporting
+import io.github.wwhalefe.flockswitch.net.SharePolicy
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -132,15 +133,23 @@ class PointerState {
 /** The identity key netcore makes at the first start (under the folder given as base). */
 internal fun identityKeyFile(dir: File) = File(dir, "flockswitch/net/identity.key")
 
+/** This local proof is excluded from Android backup, which includes only config.json. */
+internal fun ownerPolicyFile(dir: File) = File(dir, "owner-sharing-policy.json")
+
 /** The saved settings. A config.json that came back without its identity key (a backup
  *  restored on a new install or phone, which does not carry the key) must not bring the
  *  accepted notice, the switch or the paired computers with it: the master would be
  *  trusted by a key that no longer exists and the pairing could not be redone. */
 internal fun loadConfig(dir: File): Config {
     val saved = runCatching { Config.fromJson(File(dir, "config.json").readText()) }.getOrElse { Config() }
+    val proof = runCatching {
+        Config.json.decodeFromString(SharePolicy.serializer(), ownerPolicyFile(dir).readText())
+    }.getOrDefault(SharePolicy())
     val n = saved.network
-    if (identityKeyFile(dir).exists() || (!n.on && !n.notice_accepted && n.peers.isEmpty())) return saved
-    return saved.withoutNetworkTrust()
+    val trusted = if (identityKeyFile(dir).exists() || (!n.on && !n.notice_accepted && n.peers.isEmpty()))
+        saved else saved.withoutNetworkTrust()
+    return trusted.copy(network = trusted.network.copy(policy = SharePolicy(
+        files = n.policy.files && proof.files, images = n.policy.images && proof.images)))
 }
 
 class Shared(private val dir: File) {
@@ -204,6 +213,10 @@ class Shared(private val dir: File) {
         if (next.problems().isNotEmpty()) return false
         try {
             dir.mkdirs()
+            if (next.network.policy != _config.value.network.policy) {
+                ownerPolicyFile(dir).writeText(Config.json.encodeToString(
+                    SharePolicy.serializer(), next.network.policy))
+            }
             configFile.writeText(next.toJson())
         } catch (e: java.io.IOException) {
             Log.w("cannot save the settings: ${e.message}")

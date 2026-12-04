@@ -1,5 +1,10 @@
 package io.github.wwhalefe.flockswitch.ui
 
+import android.app.Activity
+import android.app.KeyguardManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import io.github.wwhalefe.flockswitch.net.SharingPermission
 import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -1674,6 +1679,21 @@ private fun NetworkTab(cfg: Config, s: Status, update: (Config.() -> Config) -> 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val n = cfg.network
+    val keyguard = context.getSystemService(KeyguardManager::class.java)
+    var organisation by remember { mutableStateOf(SharingPermission.restrictions(context)) }
+    var secure by remember { mutableStateOf(keyguard.isDeviceSecure) }
+    var pendingPermission by rememberSaveable { mutableStateOf<String?>(null) }
+    fun setPermission(kind: String, allow: Boolean) {
+        val restrictions = SharingPermission.restrictions(context)
+        val permitted = allow && if (kind == "images") restrictions.images else restrictions.files
+        update { copy(network = network.copy(policy = if (kind == "images")
+            network.policy.copy(images = permitted) else network.policy.copy(files = permitted))) }
+    }
+    val confirmPermission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val kind = pendingPermission
+        pendingPermission = null
+        if (result.resultCode == Activity.RESULT_OK && kind != null) setPermission(kind, true)
+    }
     var net by remember { mutableStateOf(demoNet ?: NetStatus()) }
     var error by remember { mutableStateOf<String?>(null) }
     var address by rememberSaveable { mutableStateOf("") }
@@ -1682,6 +1702,8 @@ private fun NetworkTab(cfg: Config, s: Status, update: (Config.() -> Config) -> 
     LaunchedEffect(n.on) {
         // A fixed status stands in for the service (the screenshot test).
         while (demoNet == null) {
+            organisation = SharingPermission.restrictions(context)
+            secure = keyguard.isDeviceSecure
             if (NetBridge.available) {
                 net = withContext(Dispatchers.IO) { NetStatus.parse(runCatching { NetBridge.status() }.getOrDefault("")) }
             }
@@ -1914,6 +1936,35 @@ private fun NetworkTab(cfg: Config, s: Status, update: (Config.() -> Config) -> 
             context.startActivity(android.content.Intent(context, ClipboardSendActivity::class.java))
         }, enabled = n.share_clipboard)
         Hint(stringResource(R.string.net_share_hint))
+    }
+
+    Section(stringResource(R.string.net_sharing_permission)) {
+        for ((kind, label) in listOf("images" to R.string.net_images, "files" to R.string.net_files)) {
+            val allowedByOrganisation = if (kind == "images") organisation.images else organisation.files
+            val allowed = allowedByOrganisation && if (kind == "images") n.policy.images else n.policy.files
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(LabelGap)) {
+                    RowLabel(stringResource(label))
+                    Hint(stringResource(if (!allowedByOrganisation) R.string.net_sharing_blocked
+                        else if (allowed) R.string.net_sharing_allowed else R.string.net_sharing_not_allowed))
+                }
+                AppButton(stringResource(if (allowed) R.string.net_sharing_revoke else R.string.net_sharing_allow), {
+                    if (allowed) setPermission(kind, false)
+                    else if (!keyguard.isDeviceSecure) setPermission(kind, true)
+                    else {
+                        val intent = keyguard.createConfirmDeviceCredentialIntent(
+                            context.getString(R.string.net_sharing_permission), context.getString(R.string.net_sharing_note))
+                        if (intent != null) {
+                            pendingPermission = kind
+                            confirmPermission.launch(intent)
+                        }
+                    }
+                }, enabled = allowedByOrganisation && pendingPermission == null)
+            }
+        }
+        Hint(stringResource(R.string.net_sharing_note))
+        if (!secure) Hint(stringResource(R.string.net_sharing_no_lock))
+        Hint(stringResource(R.string.net_sharing_master_note))
     }
 
     // The input is reproduced by the accessibility service.

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<restrictions xmlns:android="http://schemas.android.com/apk/res/android">
+    <restriction android:key="allow_files" android:title="@string/net_files"
+        android:restrictionType="bool" android:defaultValue="true" />
+    <restriction android:key="allow_images" android:title="@string/net_images"
+        android:restrictionType="bool" android:defaultValue="true" />
+</restrictions>
