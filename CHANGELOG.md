@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.10.0 - 2026-12-06
+
+- Clipboard & files: text, images and files have independent permissions. Turning on confirms the screen lock; turning off is immediate. Working clipboard users keep text permission once on upgrade; new installs start with text off.
+- Choose a received files folder or return to Download/flockswitch. Lost access falls back to the default with one notice. Only files saved by the app are cleaned up, keeping the last 20 received batches across folder changes. A new folder applies to future receipts.
+- General: System (default), Light and Dark themes apply immediately.
+- Version 2.10.0 (versionCode 26)
+
 ## 2.9.0 - 2026-12-05
 
 - Android image and file sharing now have one switch each. Turning on needs your screen lock (no confirmation if no screen lock is set); turning off is immediate.

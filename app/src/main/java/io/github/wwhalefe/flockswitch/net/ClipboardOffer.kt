@@ -22,18 +22,17 @@ object ClipboardOffer {
         val app = context.applicationContext
         NetBridge.post {
             try {
-                if (!NetBridge.available || !app.shared.config.value.network.share_clipboard) return@post
+                if (!NetBridge.available) return@post
                 if (uris.isEmpty() && text.isNullOrEmpty()) return@post
                 val policy = SharingPermission.effective(app, app.shared.config.value.network.policy)
-                val allowedUris = uris.filter { uri ->
-                    if (app.contentResolver.getType(uri)?.startsWith("image/") == true) policy.images else policy.files
-                }
-                val imageOffer = allowedUris.size == 1 &&
-                    app.contentResolver.getType(allowedUris.single())?.startsWith("image/") == true
-                // A single image uses the image channel; a selection uses the file channel.
-                val permitted = if (!imageOffer && !policy.files) emptyList() else allowedUris
+                // A single image uses the image channel; a selection is a file batch.
+                val imageOffer = uris.size == 1 && app.contentResolver.getType(uris.single())?.startsWith("image/") == true
+                val permitted = if (if (imageOffer) policy.images else policy.files) uris else emptyList()
                 if (permitted.size != uris.size && !auto) toast(app, R.string.net_sharing_denied)
-                if (permitted.isEmpty() && text.isNullOrEmpty()) return@post
+                if (permitted.isEmpty() && (text.isNullOrEmpty() || !policy.text)) {
+                    if (!text.isNullOrEmpty() && !policy.text && !auto) toast(app, R.string.net_sharing_denied)
+                    return@post
+                }
                 val dir = File(app.cacheDir, "outgoing")
                 pending = null
                 dir.deleteRecursively()
@@ -90,7 +89,7 @@ object ClipboardOffer {
                 } else JSONObject().put("text", text)
                 val latest = app.shared.config.value.network
                 val effective = SharingPermission.effective(app, latest.policy)
-                if (!latest.share_clipboard || (json.has("image") && !effective.images) ||
+                if ((json.has("text") && !effective.text) || (json.has("image") && !effective.images) ||
                     (json.has("files") && !effective.files)) {
                     if (!auto) toast(app, R.string.net_sharing_denied)
                     return@post
@@ -110,13 +109,13 @@ object ClipboardOffer {
 
     /** Retry an offer retained while the master was disconnected or the service stopped. */
     fun connected(context: Context) = NetBridge.post {
-        if (pending == null || !context.shared.config.value.network.share_clipboard) return@post
+        if (pending == null) return@post
         val status = NetStatus.parse(NetBridge.status())
         if (!status.running || status.following == null || status.peers.none { it.connected }) return@post
         pending?.let {
             val policy = SharingPermission.effective(context, context.shared.config.value.network.policy)
             val offer = JSONObject(it)
-            if ((offer.has("files") && !policy.files) || (offer.has("image") && !policy.images)) {
+            if ((offer.has("text") && !policy.text) || (offer.has("files") && !policy.files) || (offer.has("image") && !policy.images)) {
                 pending = null
                 return@post
             }

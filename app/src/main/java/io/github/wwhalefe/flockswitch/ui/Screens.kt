@@ -1,5 +1,11 @@
 package io.github.wwhalefe.flockswitch.ui
 
+import android.content.Intent
+import android.content.SharedPreferences
+import android.provider.DocumentsContract
+import android.widget.Toast
+import androidx.compose.runtime.DisposableEffect
+import io.github.wwhalefe.flockswitch.AppPreferences
 import android.app.Activity
 import android.app.KeyguardManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -214,7 +220,12 @@ private enum class Tab(@StringRes val title: Int, val glyph: String) {
 
 @Composable
 private fun theme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
+    val choice = preference(AppPreferences.THEME, "system")
+    val dark = when (choice) {
+        "light" -> false
+        "dark" -> true
+        else -> isSystemInDarkTheme()
+    }
     val context = LocalContext.current
     val scheme = when {
         Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
@@ -1601,6 +1612,55 @@ private fun renameProblemText(p: RenameProblem): String = when (p) {
     RenameProblem.Taken -> stringResource(R.string.backup_name_taken)
 }
 
+/** Observe device preferences so background fallback and theme choices update at once. */
+@Composable
+private fun preference(key: String, fallback: String = ""): String {
+    val context = LocalContext.current
+    val prefs = remember(context) { AppPreferences.get(context) }
+    var value by remember(prefs, key) { mutableStateOf(prefs.getString(key, fallback) ?: fallback) }
+    DisposableEffect(prefs, key) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changed ->
+            if (changed == key || changed == null) value = prefs.getString(key, fallback) ?: fallback
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    return value
+}
+
+@Composable
+private fun ReceivedFolder() {
+    val context = LocalContext.current
+    val tree = preference(AppPreferences.RECEIVED_TREE)
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) runCatching {
+            context.contentResolver.takePersistableUriPermission(uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            check(AppPreferences.get(context).edit().putString(AppPreferences.RECEIVED_TREE, uri.toString()).commit())
+        }.onFailure { Toast.makeText(context, R.string.net_received_pick_failed, Toast.LENGTH_LONG).show() }
+    }
+    val label = remember(tree) {
+        if (tree.isEmpty()) null else runCatching {
+            val uri = android.net.Uri.parse(tree)
+            val id = DocumentsContract.getTreeDocumentId(uri)
+            val doc = DocumentsContract.buildDocumentUriUsingTree(uri, id)
+            val name = context.contentResolver.query(doc, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use {
+                if (it.moveToFirst()) it.getString(0) else null
+            }
+            if (id.startsWith("primary:")) id.removePrefix("primary:") else name ?: id
+        }.getOrDefault(tree)
+    }
+    LabeledControl(stringResource(R.string.net_received_folder), hint = stringResource(R.string.net_received_help)) {
+        Text(label ?: stringResource(R.string.net_received_default), style = MaterialTheme.typography.bodyMedium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppButton(stringResource(R.string.net_received_change), { picker.launch(tree.takeIf { it.isNotEmpty() }?.let(android.net.Uri::parse)) })
+            AppButton(stringResource(R.string.net_received_reset), {
+                AppPreferences.get(context).edit().remove(AppPreferences.RECEIVED_TREE).apply()
+            }, enabled = tree.isNotEmpty())
+        }
+    }
+}
+
 @Composable
 private fun GeneralTab(
     cfg: Config,
@@ -1613,6 +1673,16 @@ private fun GeneralTab(
     actions: Actions,
 ) {
     PermissionsSection(s, actions)
+    val context = LocalContext.current
+    val selectedTheme = preference(AppPreferences.THEME, "system")
+    Section {
+        LabeledControl(stringResource(R.string.theme)) {
+            ValuePicker(listOf("system" to stringResource(R.string.theme_system),
+                "light" to stringResource(R.string.theme_light), "dark" to stringResource(R.string.theme_dark)), selectedTheme) { value ->
+                AppPreferences.get(context).edit().putString(AppPreferences.THEME, value).apply()
+            }
+        }
+    }
 
     Section {
         SwitchRow(stringResource(R.string.start_at_boot), cfg.startAtBoot) { on -> update { copy(startAtBoot = on) } }
@@ -1685,9 +1755,16 @@ private fun NetworkTab(cfg: Config, s: Status, update: (Config.() -> Config) -> 
     var pendingPermission by rememberSaveable { mutableStateOf<String?>(null) }
     fun setPermission(kind: String, allow: Boolean) {
         val restrictions = SharingPermission.restrictions(context)
-        val permitted = allow && if (kind == "images") restrictions.images else restrictions.files
-        update { copy(network = network.copy(policy = if (kind == "images")
-            network.policy.copy(images = permitted) else network.policy.copy(files = permitted))) }
+        val permitted = allow && when (kind) {
+            "text" -> restrictions.text
+            "images" -> restrictions.images
+            else -> restrictions.files
+        }
+        update { copy(network = network.copy(policy = when (kind) {
+            "text" -> network.policy.copy(text = permitted)
+            "images" -> network.policy.copy(images = permitted)
+            else -> network.policy.copy(files = permitted)
+        })) }
     }
     val confirmPermission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val kind = pendingPermission
@@ -1925,24 +2002,22 @@ private fun NetworkTab(cfg: Config, s: Status, update: (Config.() -> Config) -> 
     KeysSection(live && net.following != null && net.peers.any { p -> p.connected && n.peers.any { it.id == p.id } })
 
     Section(stringResource(R.string.net_clipboard)) {
-        SwitchRow(stringResource(R.string.net_clipboard_receive), n.share_clipboard, subtitle = stringResource(R.string.net_clipboard_help)) { on ->
-            update { copy(network = network.copy(share_clipboard = on)) }
-        }
-        SwitchRow(stringResource(R.string.net_auto_send_clipboard), n.auto_send_clipboard,
-            enabled = n.share_clipboard, subtitle = stringResource(R.string.net_auto_send_clipboard_help)) { on ->
-            update { copy(network = network.copy(auto_send_clipboard = on)) }
-        }
-        AppButton(stringResource(R.string.net_send_clipboard), {
-            context.startActivity(android.content.Intent(context, ClipboardSendActivity::class.java))
-        }, enabled = n.share_clipboard)
-        Hint(stringResource(R.string.net_share_hint))
-    }
-
-    Section(stringResource(R.string.net_sharing_permission)) {
-        for ((kind, label) in listOf("images" to R.string.net_images, "files" to R.string.net_files)) {
-            val allowedByOrganisation = if (kind == "images") organisation.images else organisation.files
-            val allowed = allowedByOrganisation && if (kind == "images") n.policy.images else n.policy.files
-            val help = stringResource(if (kind == "images") R.string.net_images_help else R.string.net_files_help)
+        for ((kind, label) in listOf("text" to R.string.net_text, "images" to R.string.net_images, "files" to R.string.net_files)) {
+            val allowedByOrganisation = when (kind) {
+                "text" -> organisation.text
+                "images" -> organisation.images
+                else -> organisation.files
+            }
+            val allowed = allowedByOrganisation && when (kind) {
+                "text" -> n.policy.text
+                "images" -> n.policy.images
+                else -> n.policy.files
+            }
+            val help = stringResource(when (kind) {
+                "text" -> R.string.net_text_help
+                "images" -> R.string.net_images_help
+                else -> R.string.net_files_help
+            })
             SwitchRow(
                 stringResource(label), allowed,
                 enabled = allowedByOrganisation && pendingPermission == null,
@@ -1962,6 +2037,15 @@ private fun NetworkTab(cfg: Config, s: Status, update: (Config.() -> Config) -> 
             if (!allowedByOrganisation) Hint(stringResource(R.string.net_sharing_blocked))
         }
         if (!secure) Hint(stringResource(R.string.net_sharing_no_lock))
+        SwitchRow(stringResource(R.string.net_auto_send_clipboard), n.auto_send_clipboard,
+            enabled = n.sharesClipboard(), subtitle = stringResource(R.string.net_auto_send_clipboard_help)) { on ->
+            update { copy(network = network.copy(auto_send_clipboard = on)) }
+        }
+        AppButton(stringResource(R.string.net_send_clipboard), {
+            context.startActivity(Intent(context, ClipboardSendActivity::class.java))
+        }, enabled = n.sharesClipboard())
+        Hint(stringResource(R.string.net_share_hint))
+        ReceivedFolder()
     }
 
     // The input is reproduced by the accessibility service.

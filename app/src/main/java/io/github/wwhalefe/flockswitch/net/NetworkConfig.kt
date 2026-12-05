@@ -13,7 +13,7 @@ data class NetworkPeer(
 )
 
 @Serializable
-data class SharePolicy(val files: Boolean = false, val images: Boolean = false)
+data class SharePolicy(val files: Boolean = false, val images: Boolean = false, val text: Boolean = false)
 
 @Serializable
 data class NetworkConfig(
@@ -23,9 +23,10 @@ data class NetworkConfig(
     val cross_delay_ms: Long = 0,
     val pointer_speed: Int = 100,
     val auto_send_clipboard: Boolean = true,
-    /** Share text, images and files with the computer. */
+    /** Legacy text switch, used only for the one-time permission migration. */
     val share_clipboard: Boolean = true,
     val policy: SharePolicy = SharePolicy(),
+    val text_permission_checked: Boolean = false,
     /** The one-time default-key migration netcore ran (`NetConfig::apply_hangul_defaults`);
      *  the service hands the number back and the app saves it. */
     val hangul_defaults: Int = 0,
@@ -37,6 +38,12 @@ data class NetworkConfig(
     val middle_button: String = MIDDLE_HOME,
     val peers: List<NetworkPeer> = emptyList(),
 ) {
+    /** Preserve working text sharing once, after checking this install's identity. */
+    fun carryTextPermission(): NetworkConfig = if (text_permission_checked) this else copy(
+        policy = policy.copy(text = share_clipboard && notice_accepted), text_permission_checked = true)
+
+    fun sharesClipboard(): Boolean = policy.text || policy.images || policy.files
+
     /** A late change must not restore an unpaired peer or replace its trusted identity. */
     fun withChangedPeer(peer: NetworkPeer): NetworkConfig = copy(peers = peers.map {
         if (it.id == peer.id && it.fingerprint == peer.fingerprint) peer else it
@@ -45,7 +52,7 @@ data class NetworkConfig(
     /** What may travel to another install (a settings file, a restored backup): the
      *  consent, the switch and the paired computers belong to this install's own identity
      *  key, so a copy starts with all three off and empty. */
-    fun withoutTrust(): NetworkConfig = copy(on = false, notice_accepted = false, peers = emptyList(), policy = SharePolicy())
+    fun withoutTrust(): NetworkConfig = copy(on = false, notice_accepted = false, peers = emptyList(), policy = SharePolicy(), text_permission_checked = true)
 
     /** Keep shared actions on the first button in priority order. */
     fun buttonActionsDeduped(): NetworkConfig {

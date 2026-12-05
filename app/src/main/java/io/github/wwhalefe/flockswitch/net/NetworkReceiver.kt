@@ -97,7 +97,7 @@ class NetworkReceiver(private val context: Context, private val shared: Shared) 
                             val masterOs = current?.peers?.firstOrNull { p -> status.peers.any { it.id == p.id && it.connected } }?.os
                             HangulSettings.toggleKey = status.hangulToggleKey(masterOs)
                             connected = status.running && status.peers.any { p -> p.connected && current?.peers?.any { it.id == p.id } == true }
-                            if (connected && shared.config.value.network.share_clipboard) ClipboardOffer.connected(context)
+                            if (connected) ClipboardOffer.connected(context)
                             if (connected && status.following != null) {
                                 edits.next()?.let { keys ->
                                     withContext(Dispatchers.IO) { NetBridge.sendKeyRules(KeyRules.toJson(keys)) }
@@ -148,7 +148,7 @@ class NetworkReceiver(private val context: Context, private val shared: Shared) 
                 val image = c.optString("image")
                 val files = c.optJSONArray("files")
                 if (files != null) setClipboardFiles((0 until files.length()).map { File(files.getString(it)) })
-                else if (image.isNotEmpty()) setClipboardImage(File(image)) else if (shared.config.value.network.share_clipboard) setClipboard(c.optString("text"))
+                else if (image.isNotEmpty()) setClipboardImage(File(image)) else if (SharingPermission.effective(context, shared.config.value.network.policy).text) setClipboard(c.optString("text"))
             }
             else -> PointerService.instance?.networkAction(a)
         }
@@ -161,7 +161,7 @@ class NetworkReceiver(private val context: Context, private val shared: Shared) 
         if (!flag.get()) return
         try {
             queue.text {
-                if (flag.get()) runCatching {
+                if (flag.get() && SharingPermission.effective(context, shared.config.value.network.policy).text) runCatching {
                     val manager = context.getSystemService(ClipboardManager::class.java)
                     manager.setPrimaryClip(ClipData.newPlainText("flockswitch", text))
                 }.onFailure { Log.w("clipboard text: ${it.message}") }
@@ -174,11 +174,11 @@ class NetworkReceiver(private val context: Context, private val shared: Shared) 
     private fun setClipboardImage(staged: File) {
         val queue = clipboard
         val flag = active
-        if (!shared.config.value.network.share_clipboard || !SharingPermission.effective(context, shared.config.value.network.policy).images || queue == null || !flag.get()) { staged.delete(); return }
+        if (!SharingPermission.effective(context, shared.config.value.network.policy).images || queue == null || !flag.get()) { staged.delete(); return }
         try {
             queue.image {
                 runCatching<(() -> Unit)?> {
-                    if (!flag.get() || !shared.config.value.network.share_clipboard ||
+                    if (!flag.get() ||
                         !SharingPermission.effective(context, shared.config.value.network.policy).images) {
                         staged.delete(); return@runCatching null
                     }
@@ -186,7 +186,7 @@ class NetworkReceiver(private val context: Context, private val shared: Shared) 
                     val file = ClipboardImage.store(staged, dir, System.currentTimeMillis()) ?: return@runCatching null
                     val uri = FileProvider.getUriForFile(context, context.packageName + ".clipimages", file)
                     val apply: () -> Unit = {
-                        if (flag.get() && shared.config.value.network.share_clipboard &&
+                        if (flag.get() &&
                             SharingPermission.effective(context, shared.config.value.network.policy).images) runCatching {
                             val clip = ClipData.newUri(context.contentResolver, "flockswitch", uri)
                             context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
@@ -200,20 +200,22 @@ class NetworkReceiver(private val context: Context, private val shared: Shared) 
     private fun setClipboardFiles(files: List<File>) {
         val queue = clipboard
         val flag = active
-        if ((!shared.config.value.network.share_clipboard || !SharingPermission.effective(context, shared.config.value.network.policy).files) || queue == null || !flag.get()) {
+        if ((!SharingPermission.effective(context, shared.config.value.network.policy).files) || queue == null || !flag.get()) {
             files.forEach { it.delete() }; return
         }
         try {
             queue.files {
                 try {
+                    val tree = ClipboardDownloads.destination(context)
                     val uris = files.mapNotNull { file ->
-                        if (!flag.get() || (!shared.config.value.network.share_clipboard || !SharingPermission.effective(context, shared.config.value.network.policy).files)) { file.delete(); null }
-                        else runCatching { ClipboardDownloads.store(context, file) }
+                        if (!flag.get() || (!SharingPermission.effective(context, shared.config.value.network.policy).files)) { file.delete(); null }
+                        else runCatching { ClipboardDownloads.store(context, file, tree) }
                             .onFailure { Log.w("clipboard file: ${it.message}") }.getOrNull()
                     }
+                    ClipboardDownloads.record(context, uris)
                     if (uris.isEmpty()) null else {
                         val apply: () -> Unit = {
-                            if (flag.get() && shared.config.value.network.share_clipboard && SharingPermission.effective(context, shared.config.value.network.policy).files) runCatching {
+                            if (flag.get() && SharingPermission.effective(context, shared.config.value.network.policy).files) runCatching {
                                 val clip = ClipData.newUri(context.contentResolver, "flockswitch", uris.first())
                                 uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
                                 context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)

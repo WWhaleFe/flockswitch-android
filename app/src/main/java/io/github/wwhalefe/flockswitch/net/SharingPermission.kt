@@ -8,6 +8,7 @@ object SharingPermission {
     fun restrictions(context: Context): SharePolicy {
         val values = context.getSystemService(RestrictionsManager::class.java)?.applicationRestrictions
         return SharePolicy(
+            text = values?.getBoolean("allow_text", true) ?: true,
             files = values?.getBoolean("allow_files", true) ?: true,
             images = values?.getBoolean("allow_images", true) ?: true,
         )
@@ -15,6 +16,6 @@ object SharingPermission {
 
     fun effective(context: Context, owner: SharePolicy): SharePolicy {
         val allowed = restrictions(context)
-        return SharePolicy(files = owner.files && allowed.files, images = owner.images && allowed.images)
+        return SharePolicy(text = owner.text && allowed.text, files = owner.files && allowed.files, images = owner.images && allowed.images)
     }
 }
