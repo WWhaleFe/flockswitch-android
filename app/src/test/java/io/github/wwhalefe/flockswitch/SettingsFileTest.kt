@@ -41,7 +41,7 @@ class SettingsFileTest {
     fun roundTrip() {
         for (cfg in listOf(Config(), custom)) {
             val r = SettingsFile.read(SettingsFile.write(cfg, header))
-            assertEquals(ImportResult.Ok(cfg, header), r)
+            assertEquals(ImportResult.Ok(cfg.withoutNetworkTrust(), header), r)
         }
     }
 
@@ -79,7 +79,7 @@ class SettingsFileTest {
         assertEquals("samsung SM-F956N", h["device"]!!.jsonPrimitive.content)
         assertEquals("2026-11-10T09:05:07", h["date"]!!.jsonPrimitive.content)
         // The rest is config.json as the app saves it, so it reads as saved settings too.
-        assertEquals(custom, Config.fromJson(SettingsFile.write(custom, header)))
+        assertEquals(custom.withoutNetworkTrust(), Config.fromJson(SettingsFile.write(custom, header)))
     }
 
     @Test

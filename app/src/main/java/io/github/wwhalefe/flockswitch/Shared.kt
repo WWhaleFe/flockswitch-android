@@ -149,7 +149,8 @@ internal fun loadConfig(dir: File): Config {
     val trusted = if (identityKeyFile(dir).exists() || (!n.on && !n.notice_accepted && n.peers.isEmpty()))
         saved else saved.withoutNetworkTrust()
     return trusted.copy(network = trusted.network.copy(policy = SharePolicy(
-        files = n.policy.files && proof.files, images = n.policy.images && proof.images)))
+        files = trusted.network.policy.files && proof.files, images = trusted.network.policy.images && proof.images,
+        text = trusted.network.policy.text && proof.text)))
 }
 
 class Shared(private val dir: File) {
@@ -203,13 +204,24 @@ class Shared(private val dir: File) {
     @Volatile
     private var stop = AtomicBoolean(false)
 
-    private fun load(): Config = loadConfig(dir)
+    private fun load(): Config {
+        val loaded = loadConfig(dir)
+        val next = loaded.copy(network = loaded.network.carryTextPermission())
+        if (next != loaded) {
+            dir.mkdirs()
+            ownerPolicyFile(dir).writeText(Config.json.encodeToString(SharePolicy.serializer(), next.network.policy))
+            configFile.writeText(next.toJson())
+        }
+        return next
+    }
 
     /** Changes the settings; an unusable result, or one that cannot be saved, is refused
      *  and false returned. */
     @Synchronized
     fun updateConfig(change: (Config) -> Config): Boolean {
-        val next = change(_config.value)
+        val changed = change(_config.value)
+        // Only loading an old install can migrate permission, never a reset or import.
+        val next = changed.copy(network = changed.network.copy(text_permission_checked = true))
         if (next.problems().isNotEmpty()) return false
         try {
             dir.mkdirs()

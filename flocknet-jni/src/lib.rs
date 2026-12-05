@@ -341,15 +341,21 @@ fn android_config_migrating(text: &str, base: &str) -> serde_json::Result<(NetCo
     let mut c: NetConfig = serde_json::from_value(value.clone())?;
     // Only the app supplies owner permission; serde deliberately skips this field.
     c.policy = flock_net::SharePolicy {
+        text: value["policy"]["text"].as_bool().unwrap_or(false),
         files: value["policy"]["files"].as_bool().unwrap_or(false),
         images: value["policy"]["images"].as_bool().unwrap_or(false),
     };
     c.role = flock_net::Role::Sub;
     c.config_dir = base.into();
-    // The app's switch is this device's own: netcore keeps it apart from the master's
-    // sharing setting, which the master's settings overwrite.
-    c.receive_clipboard = c.share_clipboard;
+    // Kotlin migrates and saves the owner's text choice. Never bypass it with a
+    // desktop migration or a legacy global switch. The master still gates each kind.
+    c.text_carried = false;
+    c.text_permission_checked = true;
+    c.receive_clipboard = true;
     c.share_clipboard = true;
+    // Android stages files for Kotlin; SAF tree URIs are not native filesystem paths.
+    c.received_dir = None;
+    c.image_as_file = false;
     let migrated = c.apply_hangul_defaults();
     Ok((c, migrated))
 }
@@ -592,11 +598,15 @@ mod tests {
 
     #[test]
     fn app_policy_is_explicit_and_denied_by_default() {
-        let c = android_config(r#"{"policy":{"files":true,"images":false}}"#, "").unwrap();
-        assert!(c.policy.files);
+        let c = android_config(
+            r#"{"policy":{"text":true,"files":true,"images":false}}"#,
+            "",
+        )
+        .unwrap();
+        assert!(c.policy.text && c.policy.files);
         assert!(!c.policy.images);
         let c = android_config("{}", "").unwrap();
-        assert!(!c.policy.files && !c.policy.images);
+        assert!(!c.policy.text && !c.policy.files && !c.policy.images);
     }
 
     #[test]
@@ -918,19 +928,26 @@ mod tests {
     }
 
     #[test]
-    fn app_receive_switch_becomes_netcores_local_flag() {
-        let off = android_config(r#"{"share_clipboard":false}"#, "/tmp/android").unwrap();
-        assert!(!off.receive_clipboard && !off.receives_clipboard());
-        let on = android_config(r#"{"share_clipboard":true}"#, "/tmp/android").unwrap();
-        assert!(on.receive_clipboard && on.receives_clipboard());
-        // A master that shares nothing still wins over the local switch.
-        let mut c = on;
+    fn owner_permissions_are_independent_of_the_legacy_text_switch() {
+        let c = android_config(r#"{"share_clipboard":false,"policy":{"text":true,"images":true,"files":true},"share_images":true,"share_files":true}"#, "/tmp/android").unwrap();
+        assert!(c.receives_text() && c.receives_images() && c.receives_files());
+        let mut c = android_config(r#"{"share_clipboard":false,"policy":{"images":true,"files":true},"share_images":true,"share_files":true}"#, "/tmp/android").unwrap();
+        assert!(!c.receives_text());
+        assert!(c.receives_images() && c.receives_files());
+        // A master can disable text without stopping the other kinds.
         flock_net::MasterSettings {
             share_clipboard: false,
+            share_images: true,
+            share_files: true,
             ..Default::default()
         }
         .apply_to(&mut c);
-        assert!(c.receive_clipboard && !c.receives_clipboard());
+        assert!(!c.receives_text() && c.receives_images() && c.receives_files());
+        let mut denied =
+            android_config(r#"{"notice_accepted":true,"text_carried":true}"#, "").unwrap();
+        assert!(!denied.receives_text());
+        assert!(!denied.carry_text_permission());
+        assert!(!Android::default().image_file_paste());
     }
 
     #[test]

@@ -195,7 +195,7 @@ class SwitchService : Service() {
             .setOngoing(true)
             .setSilent(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-        if (c.network.on && c.network.share_clipboard) {
+        if (c.network.on && c.network.sharesClipboard()) {
             val send = PendingIntent.getActivity(this, 100, Intent(this, ClipboardSendActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             b.addAction(0, getString(R.string.net_send_clipboard), send)
         }

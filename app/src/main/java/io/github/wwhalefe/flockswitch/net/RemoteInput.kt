@@ -139,7 +139,7 @@ class RemoteInput(private val service: AccessibilityService) {
                 val leaving = shown
                 reset()
                 val config = service.shared.config.value.network
-                if (leaving && config.on && config.auto_send_clipboard && config.share_clipboard && clipboardGate.allow(SystemClock.uptimeMillis())) {
+                if (leaving && config.on && config.auto_send_clipboard && config.sharesClipboard() && clipboardGate.allow(SystemClock.uptimeMillis())) {
                     runCatching {
                         service.startActivity(android.content.Intent(service, ClipboardSendActivity::class.java)
                             .putExtra("auto", true)

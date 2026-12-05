@@ -66,7 +66,7 @@ class EffectSettingsTest {
         assertEquals(setOf("color", "size"), pulse.keys)
         // And through a settings file.
         val header = SettingsFile.header("0.9.0", "test", java.time.LocalDateTime.of(2026, 11, 10, 9, 0))
-        assertEquals(ImportResult.Ok(c, header), SettingsFile.read(SettingsFile.write(c, header)))
+        assertEquals(ImportResult.Ok(c.withoutNetworkTrust(), header), SettingsFile.read(SettingsFile.write(c, header)))
     }
 
     @Test

@@ -115,7 +115,7 @@ class ScreenshotTest {
         snap(lang, 2, "network")
         scrollNear(R.string.net_keys_title)
         snap(lang, 3, "keys")
-        scrollNear(R.string.net_clipboard_receive)
+        scrollNear(R.string.net_text)
         snap(lang, 4, "clipboard")
         gotoTab(3)
         snap(lang, 5, "effects")
