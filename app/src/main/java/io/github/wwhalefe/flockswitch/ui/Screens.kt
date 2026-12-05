@@ -1942,29 +1942,26 @@ private fun NetworkTab(cfg: Config, s: Status, update: (Config.() -> Config) -> 
         for ((kind, label) in listOf("images" to R.string.net_images, "files" to R.string.net_files)) {
             val allowedByOrganisation = if (kind == "images") organisation.images else organisation.files
             val allowed = allowedByOrganisation && if (kind == "images") n.policy.images else n.policy.files
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(LabelGap)) {
-                    RowLabel(stringResource(label))
-                    Hint(stringResource(if (!allowedByOrganisation) R.string.net_sharing_blocked
-                        else if (allowed) R.string.net_sharing_allowed else R.string.net_sharing_not_allowed))
-                }
-                AppButton(stringResource(if (allowed) R.string.net_sharing_revoke else R.string.net_sharing_allow), {
-                    if (allowed) setPermission(kind, false)
-                    else if (!keyguard.isDeviceSecure) setPermission(kind, true)
-                    else {
-                        val intent = keyguard.createConfirmDeviceCredentialIntent(
-                            context.getString(R.string.net_sharing_permission), context.getString(R.string.net_sharing_note))
-                        if (intent != null) {
-                            pendingPermission = kind
-                            confirmPermission.launch(intent)
-                        }
+            val help = stringResource(if (kind == "images") R.string.net_images_help else R.string.net_files_help)
+            SwitchRow(
+                stringResource(label), allowed,
+                enabled = allowedByOrganisation && pendingPermission == null,
+                subtitle = help + "\n" + stringResource(R.string.net_sharing_toggle_help),
+            ) { on ->
+                if (!on) setPermission(kind, false)
+                else if (!keyguard.isDeviceSecure) setPermission(kind, true)
+                else {
+                    val intent = keyguard.createConfirmDeviceCredentialIntent(
+                        context.getString(R.string.net_sharing_permission), context.getString(R.string.net_sharing_note))
+                    if (intent != null) {
+                        pendingPermission = kind
+                        confirmPermission.launch(intent)
                     }
-                }, enabled = allowedByOrganisation && pendingPermission == null)
+                }
             }
+            if (!allowedByOrganisation) Hint(stringResource(R.string.net_sharing_blocked))
         }
-        Hint(stringResource(R.string.net_sharing_note))
         if (!secure) Hint(stringResource(R.string.net_sharing_no_lock))
-        Hint(stringResource(R.string.net_sharing_master_note))
     }
 
     // The input is reproduced by the accessibility service.

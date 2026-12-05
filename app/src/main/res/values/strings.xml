@@ -391,16 +391,14 @@
     <string name="net_auto_send_clipboard">Send clipboard when the pointer leaves</string>
     <string name="net_auto_send_clipboard_help">Sends what you copied here when the pointer goes back to the computer. Android only lets a visible app read the clipboard, so a see-through screen opens for a moment.</string>
     <string name="net_share_hint">You can also send text and files from an app’s Share menu.</string>
-    <string name="net_sharing_permission">Image and file permission</string>
-    <string name="net_images">Images</string>
-    <string name="net_files">Files</string>
-    <string name="net_sharing_allowed">Allowed</string>
-    <string name="net_sharing_not_allowed">Not allowed</string>
-    <string name="net_sharing_allow">Allow</string>
-    <string name="net_sharing_revoke">Revoke</string>
+    <string name="net_sharing_permission">Image and file sharing</string>
+    <string name="net_images">Share images</string>
+    <string name="net_files">Share files</string>
     <string name="net_sharing_blocked">Blocked by your organisation</string>
-    <string name="net_sharing_note">Applies to this device only. Allowing needs your screen lock.</string>
+    <string name="net_sharing_note">Confirm your screen lock to turn on sharing.</string>
     <string name="net_sharing_no_lock">No screen lock is set. Allowing works without confirmation.</string>
-    <string name="net_sharing_master_note">The image and file switches on the master must be on too.</string>
     <string name="net_sharing_denied">Image and file sharing is not allowed</string>
+    <string name="net_images_help">This device sends and receives images. The computer it follows (the master) must have it on too.</string>
+    <string name="net_files_help">This device sends and receives files. The computer it follows (the master) must have it on too.</string>
+    <string name="net_sharing_toggle_help">Turning on needs your screen lock; turning off is immediate.</string>
 </resources>

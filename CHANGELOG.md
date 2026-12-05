@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.9.0 - 2026-12-05
+
+- Android image and file sharing now have one switch each. Turning on needs your screen lock (no confirmation if no screen lock is set); turning off is immediate.
+- Version 2.9.0 (versionCode 25)
+
 ## 2.8.0 - 2026-12-04
 
 - Korean/English mode follows the computer you come from and is handed back when you return.
